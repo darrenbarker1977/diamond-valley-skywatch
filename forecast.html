@@ -161,16 +161,22 @@ const CACHE_KEY=customLocation?`dvsky:weather:v6:${LAT.toFixed(5)}:${LON.toFixed
 function stat(label,value,note,color=''){return `<div class="tile"><div class="tile-label">${label}</div><div class="tile-value ${color}">${value}</div><div class="tile-note">${note}</div></div>`}
 
 let expandedTemperatureDate=null;
-function temperaturePanel(d){
- const panel=document.createElement('details');panel.className='day-temperatures';panel.id='day-temps-'+d.date;panel.setAttribute('name','evening-temperatures');panel.dataset.date=d.date;panel.open=expandedTemperatureDate===d.date;
- const summary=document.createElement('summary');summary.textContent='Hourly °C';summary.setAttribute('aria-label','Hourly temperatures for '+fullDate(d.date));panel.append(summary);
- const list=document.createElement('ul');list.setAttribute('aria-label','6 PM through midnight temperatures in Celsius');
- const next=new Date(Date.parse(d.date+'T12:00:00Z')+86400000).toISOString().slice(0,10),h=lastWeatherData?.hourly;
+function temperatureHours(d){
+ const hours=[],next=new Date(Date.parse(d.date+'T12:00:00Z')+86400000).toISOString().slice(0,10),h=lastWeatherData?.hourly;
  for(let hour=18;hour<=24;hour++){
   const date=hour===24?next:d.date,clockHour=hour===24?0:hour,time=date+'T'+String(clockHour).padStart(2,'0')+':00',label=hour===24?'12 AM':hourClock(hour);
   const official=officialGuide?.officialAt(activeOfficial,new Date(localUtc(date,clockHour)),TZ),index=h?.time?.indexOf(time)??-1;
   const good=n=>Number.isFinite(n)&&n>=-150&&n<=80,ec=official?.granularity==='hour'&&good(official.temperature_2m),model=index>=0?h.temperature_2m?.[index]:null;
   const value=ec?official.temperature_2m:good(model)?model:null,source=ec?'Environment Canada':value!==null?(lastWeatherData?.model_source||'Open-Meteo'):'Unavailable';
+  hours.push({time,label,value,source});
+ }
+ return hours;
+}
+function temperaturePanel(d){
+ const panel=document.createElement('details');panel.className='day-temperatures';panel.id='day-temps-'+d.date;panel.setAttribute('name','evening-temperatures');panel.dataset.date=d.date;panel.open=expandedTemperatureDate===d.date;
+ const summary=document.createElement('summary');summary.textContent='Hourly °C';summary.setAttribute('aria-label','Hourly temperatures for '+fullDate(d.date));panel.append(summary);
+ const list=document.createElement('ul');list.setAttribute('aria-label','6 PM through midnight temperatures in Celsius');
+ for(const {time,label,value,source} of temperatureHours(d)){
   const row=document.createElement('li'),when=document.createElement('time'),temp=document.createElement('strong');row.dataset.time=time;row.dataset.source=source;when.dateTime=time;when.textContent=label;temp.textContent=value===null?'—':String(Math.round(value)).replace('-','−')+'°';
   row.setAttribute('aria-label',label+', '+(value===null?'temperature unavailable':Math.round(value)+' degrees Celsius, '+source+' forecast'));row.title=value===null?'Hourly temperature unavailable':source+' hourly forecast · °C';row.append(when,temp);list.append(row);
  }
@@ -237,7 +243,7 @@ finally{clearTimeout(timer);loading=false;b.disabled=false;b.textContent='↻ Re
 function tonightBrief(){
  const date=dateHere(),d=DATA.find(day=>day.date===date);if(!d)return null;
  const clouds=d.rows.map(r=>r.cloud_cover).filter(Number.isFinite),temperatures=d.rows.map(r=>r.temperature_2m).filter(Number.isFinite),winds=d.rows.map(r=>r.wind_speed_10m).filter(Number.isFinite);
- return {date,zone:TZ,verdict:d.verdict,window:bestLabel(d),cloudMin:lowest(clouds),cloudMax:peak(clouds),tempMin:lowest(temperatures),tempMax:peak(temperatures),windMax:peak(winds),condition:d.official?.condition||'',source:d.official?'Environment Canada':lastWeatherData?.model_source||'Open-Meteo',detailsSource:lastWeatherData?.no_model?null:lastWeatherData?.model_source||'Open-Meteo',reason:d.green?.reason||''};
+ return {date,zone:TZ,art:d.art,cloudAverage:d.cloud,moonIllum:d.sky.illum,hourly:temperatureHours(d),verdict:d.verdict,window:bestLabel(d),cloudMin:lowest(clouds),cloudMax:peak(clouds),tempMin:lowest(temperatures),tempMax:peak(temperatures),windMax:peak(winds),condition:d.official?.condition||'',source:d.official?'Environment Canada':lastWeatherData?.model_source||'Open-Meteo',detailsSource:lastWeatherData?.no_model?null:lastWeatherData?.model_source||'Open-Meteo',reason:d.green?.reason||''};
 }
 function publishWeather(){
  if(window.parent===window)return;
