@@ -84,3 +84,5 @@
 @media(max-width:650px){#home-tonight-open{grid-template-columns:minmax(0,1fr) 18px;gap:12px;padding:17px 15px}.tonight-heading{grid-column:1;grid-row:1}.tonight-body{grid-column:1/-1;grid-row:2}.today-temperatures{grid-column:1/-1;grid-row:3}#home-tonight-source{grid-column:1/-1;grid-row:4}.tonight-arrow{grid-column:2;grid-row:1}#home-tonight-date{font-size:27px;margin-bottom:10px}.tonight-body>span,.today-meta>span{font-size:11px}#home-tonight-open>.today-art{width:65%}#home-tonight-temperatures{gap:4px}.today-hour{padding:8px 1px}.today-hour time{font-size:9px}.today-hour strong{font-size:17px}#home-tonight-verdict{font-size:11px}}
 
 .today-hour-wind{display:block;font-size:10px;line-height:1.4;margin-top:4px;color:#b2cbd1;white-space:nowrap}.dv-nav-night .today-hour-wind{color:#ad5e4d}@media(max-width:650px){.today-hour-wind{font-size:9px}}
+
+.dv-nav-night .today-hour time,.dv-nav-night .tonight-arrow{color:var(--muted,#914040)}
