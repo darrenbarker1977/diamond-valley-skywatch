@@ -34,6 +34,8 @@
 .day-temperatures summary:focus-visible{outline:2px solid #77e6ff;outline-offset:-3px}
 @media(max-width:600px){.day-temperatures{font-size:9px}.day-temperatures>summary{padding:7px 1px}.day-temperatures ul{padding:0 4px 5px}.day-temperatures li{min-height:21px}.day-temperatures time{font-size:9px}.day-temperatures strong{font-size:10px}}
 .dv-nav-night .day-temperatures{background:#130706;border-color:#6c3129;color:#bd6655}.dv-nav-night .day-temperatures time,.dv-nav-night .day-temperatures>summary:after{color:#a45b4d}
+
+.day-temperatures li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:3px;row-gap:0;padding:4px 0}.day-temperatures time{grid-column:1;grid-row:1/span 2}.day-temperatures strong{grid-column:2;grid-row:1;text-align:right}.day-hour-wind{grid-column:2;grid-row:2;text-align:right;font-size:9px;line-height:1.3;color:#9fb8cc;white-space:nowrap}@media(max-width:600px){.day-hour-wind{font-size:8px}}
 </style><style>.dv-discovery .target-info p:last-of-type{display:none}</style><link rel="stylesheet" href="prototype/moon-photo.css?v=ready-1"><link rel="stylesheet" href="prototype/astro-quality.css?v=seeing-1"></head>
 <body><main>
 <header class="hero"><div class="brand"><span class="sparkle">✧</span> Diamond Valley Skywatch <span style="color:#80b9e5">/ Live</span></div><div class="hero-copy"><div class="kicker">YOUR EVENING SKY · BLACK DIAMOND, AB</div><h1>Stargazing forecast.</h1><p class="desc">Five nights ahead, <strong>6 PM to midnight.</strong><br>Real weather. Clear decisions. Better nights under the stars.</p></div></header>
@@ -161,18 +163,25 @@ const CACHE_KEY=customLocation?`dvsky:weather:v6:${LAT.toFixed(5)}:${LON.toFixed
 function stat(label,value,note,color=''){return `<div class="tile"><div class="tile-label">${label}</div><div class="tile-value ${color}">${value}</div><div class="tile-note">${note}</div></div>`}
 
 let expandedTemperatureDate=null;
-function temperaturePanel(d){
- const panel=document.createElement('details');panel.className='day-temperatures';panel.id='day-temps-'+d.date;panel.setAttribute('name','evening-temperatures');panel.dataset.date=d.date;panel.open=expandedTemperatureDate===d.date;
- const summary=document.createElement('summary');summary.textContent='Hourly °C';summary.setAttribute('aria-label','Hourly temperatures for '+fullDate(d.date));panel.append(summary);
- const list=document.createElement('ul');list.setAttribute('aria-label','6 PM through midnight temperatures in Celsius');
- const next=new Date(Date.parse(d.date+'T12:00:00Z')+86400000).toISOString().slice(0,10),h=lastWeatherData?.hourly;
+function temperatureHours(d){
+ const hours=[],next=new Date(Date.parse(d.date+'T12:00:00Z')+86400000).toISOString().slice(0,10),h=lastWeatherData?.hourly;
  for(let hour=18;hour<=24;hour++){
   const date=hour===24?next:d.date,clockHour=hour===24?0:hour,time=date+'T'+String(clockHour).padStart(2,'0')+':00',label=hour===24?'12 AM':hourClock(hour);
   const official=officialGuide?.officialAt(activeOfficial,new Date(localUtc(date,clockHour)),TZ),index=h?.time?.indexOf(time)??-1;
   const good=n=>Number.isFinite(n)&&n>=-150&&n<=80,ec=official?.granularity==='hour'&&good(official.temperature_2m),model=index>=0?h.temperature_2m?.[index]:null;
   const value=ec?official.temperature_2m:good(model)?model:null,source=ec?'Environment Canada':value!==null?(lastWeatherData?.model_source||'Open-Meteo'):'Unavailable';
+  const goodWind=n=>Number.isFinite(n)&&n>=0&&n<=500,ecWind=official?.granularity==='hour'&&goodWind(official.wind_speed_10m),modelWind=index>=0?h.wind_speed_10m?.[index]:null;const windSpeed=ecWind?official.wind_speed_10m:goodWind(modelWind)?modelWind:null,windSource=ecWind?'Environment Canada':windSpeed!==null?(lastWeatherData?.model_source||'Open-Meteo'):'Unavailable';
+  hours.push({time,label,value,source,windSpeed,windSource});
+ }
+ return hours;
+}
+function temperaturePanel(d){
+ const panel=document.createElement('details');panel.className='day-temperatures';panel.id='day-temps-'+d.date;panel.setAttribute('name','evening-temperatures');panel.dataset.date=d.date;panel.open=expandedTemperatureDate===d.date;
+ const summary=document.createElement('summary');summary.textContent='Hourly °C';summary.title='Hourly temperature and wind speed in km/h';summary.setAttribute('aria-label','Hourly temperatures for '+fullDate(d.date));panel.append(summary);
+ const list=document.createElement('ul');list.setAttribute('aria-label','6 PM through midnight temperatures in Celsius');
+ for(const {time,label,value,source,windSpeed,windSource} of temperatureHours(d)){
   const row=document.createElement('li'),when=document.createElement('time'),temp=document.createElement('strong');row.dataset.time=time;row.dataset.source=source;when.dateTime=time;when.textContent=label;temp.textContent=value===null?'—':String(Math.round(value)).replace('-','−')+'°';
-  row.setAttribute('aria-label',label+', '+(value===null?'temperature unavailable':Math.round(value)+' degrees Celsius, '+source+' forecast'));row.title=value===null?'Hourly temperature unavailable':source+' hourly forecast · °C';row.append(when,temp);list.append(row);
+  row.setAttribute('aria-label',label+', '+(value===null?'temperature unavailable':Math.round(value)+' degrees Celsius, '+source+' forecast'));row.title=value===null?'Hourly temperature unavailable':source+' hourly forecast · °C';const wind=document.createElement('small');wind.className='day-hour-wind';wind.textContent=windSpeed===null?'Wind —':Math.round(windSpeed)+' km/h';wind.title=windSpeed===null?'Hourly wind speed unavailable':windSource+' forecast wind speed';row.append(when,temp,wind);list.append(row);
  }
  panel.append(list);panel.addEventListener('toggle',()=>{if(!panel.isConnected)return;panel.parentElement.querySelector('.day').setAttribute('aria-expanded',String(panel.open));if(panel.open){expandedTemperatureDate=d.date;for(const other of document.querySelectorAll('.day-temperatures'))if(other!==panel)other.open=false;}else if(expandedTemperatureDate===d.date)expandedTemperatureDate=null;});return panel;
 }
@@ -237,7 +246,7 @@ finally{clearTimeout(timer);loading=false;b.disabled=false;b.textContent='↻ Re
 function tonightBrief(){
  const date=dateHere(),d=DATA.find(day=>day.date===date);if(!d)return null;
  const clouds=d.rows.map(r=>r.cloud_cover).filter(Number.isFinite),temperatures=d.rows.map(r=>r.temperature_2m).filter(Number.isFinite),winds=d.rows.map(r=>r.wind_speed_10m).filter(Number.isFinite);
- return {date,zone:TZ,verdict:d.verdict,window:bestLabel(d),cloudMin:lowest(clouds),cloudMax:peak(clouds),tempMin:lowest(temperatures),tempMax:peak(temperatures),windMax:peak(winds),condition:d.official?.condition||'',source:d.official?'Environment Canada':lastWeatherData?.model_source||'Open-Meteo',detailsSource:lastWeatherData?.no_model?null:lastWeatherData?.model_source||'Open-Meteo',reason:d.green?.reason||''};
+ return {date,zone:TZ,art:d.art,cloudAverage:d.cloud,moonIllum:d.sky.illum,hourly:temperatureHours(d),verdict:d.verdict,window:bestLabel(d),cloudMin:lowest(clouds),cloudMax:peak(clouds),tempMin:lowest(temperatures),tempMax:peak(temperatures),windMax:peak(winds),condition:d.official?.condition||'',source:d.official?'Environment Canada':lastWeatherData?.model_source||'Open-Meteo',detailsSource:lastWeatherData?.no_model?null:lastWeatherData?.model_source||'Open-Meteo',reason:d.green?.reason||''};
 }
 function publishWeather(){
  if(window.parent===window)return;

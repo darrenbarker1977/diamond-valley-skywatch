@@ -1,21 +1,32 @@
 import {localParts} from './observing-time.js?v=abt-1';
 
-// Consume Forecast's own selected-location evening analysis; never issue a
-// separate weather request or invent a second set of stargazing thresholds.
+// The opening panel consumes Forecast's own current-local-date analysis.
 export function createHomeTonight({site,ensureForecast,onForecast}){
  const home=document.getElementById('home-view'),frame=document.getElementById('forecast-frame');
- const bar=document.createElement('section');bar.id='home-tonight';bar.className='home-tonight';bar.setAttribute('aria-label',"Tonight’s forecast");
- bar.innerHTML='<button type="button" id="home-tonight-open"><span class="tonight-heading"><span>TONIGHT AT A GLANCE</span><strong id="home-tonight-verdict">Getting tonight’s forecast…</strong></span><span class="tonight-body"><span id="home-tonight-conditions">Weather for your selected observing place</span><span id="home-tonight-window"></span><small id="home-tonight-source"></small></span><span class="tonight-arrow" aria-hidden="true">↗</span></button>';
+ const bar=document.createElement('section');bar.id='home-tonight';bar.className='home-tonight';bar.setAttribute('aria-label',"Today’s stargazing forecast");
+ bar.innerHTML='<button type="button" id="home-tonight-open"><span class="today-art"><img id="home-tonight-art" alt="Illustrative forecast sky, not a live image" hidden></span><span class="tonight-heading"><span>TODAY · YOUR EVENING FORECAST</span><strong id="home-tonight-date">Today</strong><strong id="home-tonight-verdict">Getting tonight’s forecast…</strong></span><span class="tonight-body"><span id="home-tonight-conditions">Weather for your selected observing place</span><span class="today-meta"><span id="home-tonight-window"></span><span id="home-tonight-moon"></span></span></span><span class="today-temperatures"><span class="today-temperature-caption">HOURLY · TEMPERATURE °C / WIND km/h</span><span id="home-tonight-temperatures"></span></span><small id="home-tonight-source"></small><span class="tonight-arrow" aria-hidden="true">↗</span></button>';
  home.prepend(bar);bar.querySelector('button').addEventListener('click',onForecast);
  const $=id=>document.getElementById(id),set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
  let message=null,key='',initialized=false;
  const siteKey=()=>site.latitude+':'+site.longitude;
  const number=n=>Math.round(n),range=(min,max,suffix)=>Number.isFinite(min)&&Number.isFinite(max)?(number(min)===number(max)?number(min):`${number(min)}–${number(max)}`)+suffix:null;
+ function showDate(date){set('home-tonight-date',new Intl.DateTimeFormat('en-CA',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z')));}
+ function hours(date,values=[]){
+  const next=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10),cells=[];
+  for(let hour=18;hour<=24;hour++){
+   const time=(hour===24?next:date)+'T'+(hour===24?'00':String(hour))+':00',label=hour===24?'12 AM':`${hour-12} PM`,entry=Array.isArray(values)?values.find(row=>row?.time===time):null;
+   const value=Number.isFinite(entry?.value)&&entry.value>=-150&&entry.value<=80?entry.value:null,cell=document.createElement('span'),when=document.createElement('time'),temp=document.createElement('strong'),wind=document.createElement('span');
+   cell.className='today-hour';cell.dataset.time=time;cell.dataset.source=value===null?'Unavailable':entry.source||'Forecast';when.dateTime=time;when.textContent=label;temp.textContent=value===null?'—':String(number(value)).replace('-','−')+'°';cell.title=value===null?'Hourly temperature unavailable':cell.dataset.source+' hourly forecast · °C';const speed=Number.isFinite(entry?.windSpeed)&&entry.windSpeed>=0&&entry.windSpeed<=500?entry.windSpeed:null;wind.className='today-hour-wind';wind.textContent=speed===null?'Wind —':number(speed)+' km/h';wind.dataset.source=speed===null?'Unavailable':entry.windSource||'Forecast';wind.title=speed===null?'Hourly wind speed unavailable':wind.dataset.source+' forecast wind speed';cell.append(when,temp,wind);cells.push(cell);
+  }
+  $('home-tonight-temperatures').replaceChildren(...cells);
+ }
  function paint(){
   const brief=message?.tonight,now=Date.now(),stamp=message?.stamp,age=Number.isFinite(stamp)?Math.max(0,Math.floor((now-stamp)/60000)):null;
   let valid=false;try{valid=!!brief&&brief.date===localParts(now,brief.zone).date&&['GREEN LIGHT','MAYBE','SKIP','PENDING'].includes(brief.verdict)&&age!==null&&stamp<=now+300000&&now-stamp<7*86400000;}catch{}
+  const date=valid?brief.date:localParts(now,site.clockTimezone||'UTC').date;showDate(date);hours(date,valid?brief.hourly:[]);
+  const image=$('home-tonight-art');image.hidden=!valid||typeof brief.art!=='string'||!brief.art.startsWith('data:image/');if(!image.hidden&&image.getAttribute('src')!==brief.art)image.src=brief.art;
   if(!valid){
-   delete bar.dataset.date;
+   delete bar.dataset.date;set('home-tonight-moon','');
    const waiting=!message||message.status==='loading';bar.dataset.state=waiting?'loading':'unavailable';
    set('home-tonight-verdict',waiting?'Getting tonight’s forecast…':'Tonight’s weather unavailable');
    set('home-tonight-conditions',site.label+' · '+(waiting?'Checking the shared forecast':'No verified conditions for this local evening'));
@@ -25,11 +36,11 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
   const saved=message.offline||message.cached||!!message.error||age>=30;
   bar.dataset.state=saved?'saved':brief.verdict==='GREEN LIGHT'?'green':brief.verdict==='SKIP'?'skip':brief.verdict==='MAYBE'?'maybe':'unavailable';
   set('home-tonight-verdict',(saved?'Saved outlook · ':'')+({'GREEN LIGHT':'Green light · promising window',MAYBE:'Maybe · check for clear breaks',SKIP:'Skip · poor telescope weather',PENDING:'Conditions not verified'}[brief.verdict]));
-  const cloud=range(brief.cloudMin,brief.cloudMax,'%'),temp=range(brief.tempMin,brief.tempMax,'°C'),wind=Number.isFinite(brief.windMax)?`${number(brief.windMax)} km/h`:null;
+  const cloud=Number.isFinite(brief.cloudAverage)?number(brief.cloudAverage)+'%':range(brief.cloudMin,brief.cloudMax,'%'),temp=range(brief.tempMin,brief.tempMax,'°C'),wind=Number.isFinite(brief.windMax)?`${number(brief.windMax)} km/h`:null;
   set('home-tonight-conditions',[cloud?'Cloud '+cloud:null,temp,wind?'Wind up to '+wind:null].filter(Boolean).join(' · ')||brief.condition||'Hourly details unavailable');
-  set('home-tonight-window',brief.window+' · '+site.label);
+  set('home-tonight-window',brief.window+' · '+site.label);set('home-tonight-moon',Number.isFinite(brief.moonIllum)?'☾ Moon '+number(brief.moonIllum)+'%':'');
   const source=!brief.detailsSource||brief.source===brief.detailsSource?brief.source:`${brief.source} outlook · ${brief.detailsSource} hourly details`;
-  set('home-tonight-source',`${saved?'Saved forecast; may be stale · ':''}${source} · ${age} min old · Forecast details ↗`);
+  set('home-tonight-source',`${saved?'Saved forecast; may be stale · ':''}${source} · ${age} min old · Open full forecast ↗`);
  }
  function refresh(){
   if(key!==siteKey()){key=siteKey();message=null;initialized=false;}

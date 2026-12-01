@@ -62,16 +62,27 @@
 .home-live-sky>#home-location-panel{margin:0;border-radius:0;border-inline:0;font-size:12px}
 .home-live-sky>#home-location-panel>summary{padding:10px 16px}
 .dv-nav-night .home-sky-location,.dv-nav-night .home-location-choices button[aria-pressed=true]{background:#130706;border-color:#5b2921}
-/* One shared-source evening brief, before the opening sky on every screen size. */
+/* Today's complete evening card comes first on Home, with one Forecast link. */
 #home-view>.home-tonight{grid-column:1/-1!important;margin:0 0 14px;min-width:0}
-#home-tonight-open{width:100%;display:grid;grid-template-columns:minmax(145px,.7fr) minmax(0,1.3fr) 18px;gap:12px;align-items:center;text-align:left;padding:14px 16px;border:1px solid #56716e;border-radius:16px;background:linear-gradient(115deg,#163536,#102333);color:var(--ink,#ece8d4);box-shadow:none}
-.tonight-heading>span{display:block;font-size:8px;letter-spacing:1.6px;color:var(--muted,#aac5c8);margin-bottom:5px}
-.tonight-heading strong{display:block;font-size:15px;line-height:1.35;font-weight:600}
-.tonight-body>span{display:block;font-size:12px;line-height:1.5}.tonight-body small{display:block;font-size:10px;line-height:1.45;color:var(--muted,#a5bbc8);margin-top:4px}.tonight-arrow{font-size:21px;color:#d7c794}
-#home-tonight[data-state=green] #home-tonight-open{border-color:#81bfa1;background:linear-gradient(115deg,#1d4037,#102a31)}
-#home-tonight[data-state=maybe] #home-tonight-open,#home-tonight[data-state=saved] #home-tonight-open{border-color:#968457;background:linear-gradient(115deg,#353329,#112735)}
-#home-tonight[data-state=skip] #home-tonight-open{border-color:#98646a;background:linear-gradient(115deg,#382830,#122432)}
+#home-tonight-open{position:relative;isolation:isolate;overflow:hidden;width:100%;display:grid;grid-template-columns:minmax(230px,.9fr) minmax(0,1.6fr) 18px;gap:12px 24px;align-items:center;text-align:left;padding:20px;border:1px solid #56716e;border-radius:18px;background:linear-gradient(115deg,#163536,#102333);color:var(--ink,#ece8d4);box-shadow:0 10px 35px #0002}
+#home-tonight-open>.today-art{position:absolute;inset:0 auto 0 0;width:36%;height:100%;z-index:-1;pointer-events:none;opacity:.3;mask-image:linear-gradient(90deg,#000 0%,#0008 40%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,#000 0%,#0008 40%,transparent 100%)}
+.today-art img{width:100%;height:100%;object-fit:cover;display:block}.today-art img[hidden]{display:none}
+.tonight-heading{grid-column:1;grid-row:1/span 2;min-width:0}.tonight-heading>span{display:block;font-size:8px;letter-spacing:1.6px;color:var(--muted,#aac5c8);margin-bottom:7px}
+#home-tonight-date{display:block;font-family:Georgia,serif;font-size:clamp(24px,2.8vw,34px);font-weight:400;line-height:1.15;margin-bottom:12px}
+#home-tonight-verdict{display:inline-block;font-size:12px;line-height:1.4;font-weight:700;padding:6px 10px;border-radius:20px;background:#233e46;color:#d7e9df}
+.tonight-body{grid-column:2;grid-row:1;min-width:0}.tonight-body>span{display:block;font-size:12px;line-height:1.6}.tonight-body>.today-meta{display:flex;gap:8px 16px;flex-wrap:wrap}.today-meta>span{font-size:12px}
+.today-temperatures{grid-column:2;grid-row:2;min-width:0;display:block}.today-temperature-caption{display:block;font-size:8px;letter-spacing:1.2px;color:var(--muted,#aac5c8);margin-bottom:7px}
+#home-tonight-temperatures{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.today-hour{display:block;text-align:center;padding:9px 3px;border:1px solid #668c9140;border-radius:9px;background:#06152255;font-variant-numeric:tabular-nums}.today-hour time{display:block;font-size:10px;line-height:1.3;color:#afc9d0;white-space:nowrap}.today-hour strong{display:block;font-size:20px;line-height:1.3;margin-top:3px;font-weight:600}
+#home-tonight-source{grid-column:1/-1;grid-row:3;display:block;font-size:10px;line-height:1.5;color:var(--muted,#a5bbc8);border-top:1px solid #668c9130;padding-top:9px}
+.tonight-arrow{grid-column:3;grid-row:1/span 2;font-size:23px;color:#d7c794}
+#home-tonight[data-state=green] #home-tonight-open{border-color:#81bfa1;background:linear-gradient(115deg,#1d4037,#102a31)}#home-tonight[data-state=green] #home-tonight-verdict{background:#98efbd;color:#08261d}
+#home-tonight[data-state=maybe] #home-tonight-open,#home-tonight[data-state=saved] #home-tonight-open{border-color:#968457;background:linear-gradient(115deg,#353329,#112735)}#home-tonight[data-state=maybe] #home-tonight-verdict{background:#efd18c;color:#302813}
+#home-tonight[data-state=skip] #home-tonight-open{border-color:#98646a;background:linear-gradient(115deg,#382830,#122432)}#home-tonight[data-state=skip] #home-tonight-verdict{background:#e8a0a7;color:#30141e}
 #home-tonight[data-state=unavailable] #home-tonight-open,#home-tonight[data-state=loading] #home-tonight-open{border-color:#3c596b;background:#102332}
-.dv-nav-night #home-tonight-open{background:#130706!important;border-color:#71372a!important;color:#be6655}
+.dv-nav-night #home-tonight-open{background:#130706!important;border-color:#71372a!important;color:#be6655}.dv-nav-night #home-tonight-verdict,.dv-nav-night .today-hour{background:#250c09!important;border-color:#71372a!important;color:#be6655!important}.dv-nav-night .today-art{display:none}
 @media(min-width:1050px){#home-tonight{grid-row:1}#home-sky-slot{grid-row:2/span 10}}
-@media(max-width:560px){#home-tonight-open{grid-template-columns:minmax(0,1fr) 16px;gap:8px;padding:13px 15px}.tonight-heading{grid-column:1;grid-row:1}.tonight-body{grid-column:1;grid-row:2}.tonight-arrow{grid-column:2;grid-row:1/span 2}.tonight-heading strong{font-size:15px}.tonight-body>span{font-size:11px}}
+@media(max-width:650px){#home-tonight-open{grid-template-columns:minmax(0,1fr) 18px;gap:12px;padding:17px 15px}.tonight-heading{grid-column:1;grid-row:1}.tonight-body{grid-column:1/-1;grid-row:2}.today-temperatures{grid-column:1/-1;grid-row:3}#home-tonight-source{grid-column:1/-1;grid-row:4}.tonight-arrow{grid-column:2;grid-row:1}#home-tonight-date{font-size:27px;margin-bottom:10px}.tonight-body>span,.today-meta>span{font-size:11px}#home-tonight-open>.today-art{width:65%}#home-tonight-temperatures{gap:4px}.today-hour{padding:8px 1px}.today-hour time{font-size:9px}.today-hour strong{font-size:17px}#home-tonight-verdict{font-size:11px}}
+
+.today-hour-wind{display:block;font-size:10px;line-height:1.4;margin-top:4px;color:#b2cbd1;white-space:nowrap}.dv-nav-night .today-hour-wind{color:#ad5e4d}@media(max-width:650px){.today-hour-wind{font-size:9px}}
+
+.dv-nav-night .today-hour time,.dv-nav-night .tonight-arrow{color:var(--muted,#914040)}
