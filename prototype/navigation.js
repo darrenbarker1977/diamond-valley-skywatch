@@ -54,7 +54,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
    }
    for(const name of target.layers){
     if(isOpen(name))continue;
-    if(name==='weather')$('forecast-reader')?.showModal();else if(name==='compass')$('phone-compass-dialog').showModal();
+    if(name==='weather'&&$('forecast-reader')?.reader?.date)$('forecast-reader').showModal();else if(name==='compass')$('phone-compass-dialog').showModal();
     else if(name==='scope'&&dialog.open&&sectionName==='finder')$('finder-scope-view').click();
     else if(name==='sightings'&&dialog.open){$('seen-history').open=true;$('seen-history').scrollIntoView({block:'start'});}
     else if(name==='awake')$('screen-awake-info').open=true;
@@ -83,4 +83,5 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  applying=true;section('objects');applying=false;
  return {section,ensureForecast,checkpoint,batch,open(name){return batch(()=>{if(!dialog.open)launch.click();section(name);});},back:()=>history.back(),restore:()=>history.restore(),locationChanged(){const frame=$('forecast-frame');if(frame.dataset.loadedUrl)ensureForecast();}};
 }
+
 

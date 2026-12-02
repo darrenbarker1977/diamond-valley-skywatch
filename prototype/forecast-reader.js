@@ -28,6 +28,7 @@ export function createForecastReader(){
  $('forecast-reader-full').addEventListener('click',()=>{const action=options.onFullForecast;close({restoreFocus:false});action?.();});
  new MutationObserver(()=>{document.body.classList.toggle('forecast-reading',dialog.open);if(dialog.open)render();}).observe(dialog,{attributes:true,attributeFilter:['open']});
  setInterval(()=>{if(dialog.open)render();},60000);
- const api={open(data,nextOptions={}){current=data;options=nextOptions;render();if(!dialog.open){focus=document.activeElement;position=[window.scrollX,window.scrollY];restore=true;dialog.showModal();}dialog.scrollTop=0;},update(data){current=data;if(dialog.open)render();},close,get open(){return dialog.open;},get date(){return (current?.brief||current?.tonight)?.date;}};dialog.reader=api;return api;
+ const api={open(data,nextOptions={}){current=data;options=nextOptions;render();if(!dialog.open){focus=document.activeElement;position=[window.scrollX,window.scrollY];restore=true;dialog.showModal();}dialog.scrollTop=0;},update(data){current=data;if(dialog.open)render();},close,reset(){close();current=null;},get open(){return dialog.open;},get date(){return (current?.brief||current?.tonight)?.date;}};dialog.reader=api;return api;
 }
+
 

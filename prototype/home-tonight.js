@@ -45,7 +45,7 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
   set('home-tonight-source',`${saved?'Saved forecast; may be stale · ':''}${source} · ${age} min old · Open full forecast ↗`);
  }
  function refresh(){
-  if(key!==siteKey()){if(key&&reader.open)reader.close();key=siteKey();message=null;initialized=false;}
+  if(key!==siteKey()){if(key)reader.reset();key=siteKey();message=null;initialized=false;}
   paint();if(home.hidden||document.hidden)return;
   if(!initialized){initialized=true;ensureForecast();}else frame.contentWindow?.postMessage({type:'dvsky-weather-request'},location.origin);
  }
@@ -60,4 +60,5 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
  setInterval(refresh,60000);refresh();
  return {locationChanged:refresh};
 }
+
 
