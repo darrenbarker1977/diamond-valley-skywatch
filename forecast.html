@@ -259,7 +259,7 @@ function openDayReader(d){
  readingReady.then(reader=>{if(reader){reader.open(data,{fullLabel:'See full forecast details',onFullForecast:()=>{readingDate=null;$('#detailtitle').scrollIntoView({block:'start'});},onClose:()=>{readingDate=null;$('#days .day[aria-pressed=true]')?.focus({preventScroll:true});}});}else{readingDate=null;expandedTemperatureDate=d.date;drawDays();$('#health').textContent='Reading view unavailable. The regular forecast is still available below.';}});
 }
 function publishWeather(){
- const reading=DATA.find(d=>d.date===readingDate);if(reading){const data=readerData(reading);if(window.parent!==window)window.parent.postMessage({...data,type:'dvsky-update-day-forecast'},location.origin);else if(standaloneReader?.open)standaloneReader.update(data);}
+ const reading=DATA.find(d=>d.date===readingDate);if(reading){const data=readerData(reading);if(window.parent!==window)window.parent.postMessage({...data,type:'dvsky-update-day-forecast'},location.origin);else if(standaloneReader?.isOpen)standaloneReader.update(data);}
  if(window.parent===window)return;
  window.parent.postMessage({type:'dvsky-weather-snapshot',latitude:LAT,longitude:LON,stamp:lastSuccess,data:lastWeatherData?{...lastWeatherData,timezone:TZ}:null,offline,cached:offline,error:weatherFailure,status:weatherFailure?'unavailable':loading?'loading':lastWeatherData?'ready':'unavailable',tonight:tonightBrief()},location.origin);
 }

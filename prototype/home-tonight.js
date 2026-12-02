@@ -52,8 +52,8 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
  window.addEventListener('message',event=>{
   const m=event.data;if(event.origin!==location.origin||event.source!==frame.contentWindow||!['dvsky-weather-snapshot','dvsky-open-day-forecast','dvsky-update-day-forecast'].includes(m?.type)||!Number.isFinite(m.latitude)||!Number.isFinite(m.longitude)||Math.abs(m.latitude-site.latitude)>.00001||Math.abs(m.longitude-site.longitude)>.00001)return;
   if(m.type==='dvsky-open-day-forecast'){readerOrigin='forecast';reader.open(m,{fullLabel:'See full forecast details',onFullForecast:()=>frame.contentWindow?.postMessage({type:'dvsky-forecast-reader-full'},location.origin),onClose:()=>frame.contentWindow?.postMessage({type:'dvsky-forecast-reader-closed'},location.origin)});return;}
-  if(m.type==='dvsky-update-day-forecast'){if(readerOrigin==='forecast'&&reader.open&&reader.date===m.brief?.date)reader.update(m);return;}
-  message=m;paint();if(readerOrigin==='home'&&reader.open&&reader.date===m.tonight?.date)reader.update({...m,place:site.label,brief:m.tonight});
+  if(m.type==='dvsky-update-day-forecast'){if(readerOrigin==='forecast'&&reader.isOpen&&reader.date===m.brief?.date)reader.update(m);return;}
+  message=m;paint();if(readerOrigin==='home'&&reader.isOpen&&reader.date===m.tonight?.date)reader.update({...m,place:site.label,brief:m.tonight});
  });
  new MutationObserver(refresh).observe(home,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});window.addEventListener('pageshow',refresh);
