@@ -1,3 +1,4 @@
+import {closeForecastReader} from './fixtures.js';
 import {test,expect} from './fixtures.js';
 test('home tools and preserved forecast refresh',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));let requests=0;
@@ -10,7 +11,7 @@ test('home tools and preserved forecast refresh',async({page})=>{
  await page.locator('[data-nav-section=objects]').click();await expect(page.locator('#detail h4')).toHaveText('Recommended eyepiece');
  await page.locator('#nav-to-forecast').click();const weather=page.frameLocator('#forecast-frame');
  await expect(weather.locator('#days .day')).toHaveCount(5);await expect(weather.locator('#refresh')).toBeEnabled();
- await weather.locator('#days .day').nth(2).click();const title=await weather.locator('#detailtitle').textContent();
+ await weather.locator('#days .day').nth(2).click();await closeForecastReader(page);const title=await weather.locator('#detailtitle').textContent();
  await weather.locator('#refresh').click();await expect.poll(()=>requests).toBe(2);await expect(weather.locator('#detailtitle')).toHaveText(title);
  await page.locator('.dv-app-header [data-app-view=home]').click();await page.locator('.dv-app-header [data-app-view=forecast]').click();await expect(weather.locator('#detailtitle')).toHaveText(title);expect(requests).toBe(2);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);

@@ -3,16 +3,16 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  const $=id=>document.getElementById(id);let view='home',sectionName='objects',applying=false,replaying=false,order=[],syncing=false;
  const menus=[...document.querySelectorAll('[data-app-view]')];
  const layerNodes={camera:$('camera-view'),compass:$('phone-compass-dialog'),sightings:null,awake:$('screen-awake-info')};
- function isOpen(name){if(name==='scope')return dialog.open&&document.body.classList.contains('dv-scope-view');const el=name==='sightings'?$('seen-history'):layerNodes[name];return !!el?.open&&(!['camera','sightings'].includes(name)||dialog.open);}
- function layers(){order=order.filter(isOpen);for(const name of ['sightings','awake','scope','camera','compass'])if(isOpen(name)&&!order.includes(name))order.push(name);return [...order];}
+ function isOpen(name){if(name==='scope')return dialog.open&&document.body.classList.contains('dv-scope-view');const el=name==='weather'?$('forecast-reader'):name==='sightings'?$('seen-history'):layerNodes[name];return !!el?.open&&(!['camera','sightings'].includes(name)||dialog.open);}
+ function layers(){order=order.filter(isOpen);for(const name of ['sightings','awake','scope','camera','compass','weather'])if(isOpen(name)&&!order.includes(name))order.push(name);return [...order];}
  function closeLayer(name){
   if(!isOpen(name))return;
-  if(name==='camera')stopCamera();else if(name==='scope')$('scope-exit').click();else if(name==='compass')$('phone-compass-dialog').close();else if(name==='sightings')$('seen-history').open=false;else if(name==='awake')$('screen-awake-info').open=false;
+  if(name==='weather')$('forecast-reader')?.reader?.close();else if(name==='camera')stopCamera();else if(name==='scope')$('scope-exit').click();else if(name==='compass')$('phone-compass-dialog').close();else if(name==='sightings')$('seen-history').open=false;else if(name==='awake')$('screen-awake-info').open=false;
  }
  function mark(){for(const button of document.querySelectorAll('.dv-app-header button')){const active=dialog.open?button.hasAttribute('data-open-section'):button.dataset.appView===view;if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
  function route(){return {view:dialog.open?'navigator':view,underlay:view,section:dialog.open?sectionName:'objects',stage:dialog.open&&sectionName==='walkthrough'?getStage():null,layers:layers()};}
  function batch(action){const previous=applying;applying=true;try{return action();}finally{applying=previous;checkpoint();}}
- function checkpoint(){if(!applying)history.commit(route(),{replace:history.current.layers.some(x=>['camera','scope','awake','compass'].includes(x))});}
+ function checkpoint(){if(!applying)history.commit(route(),{replace:history.current.layers.some(x=>['camera','scope','awake','compass','weather'].includes(x))});}
  function section(name){
   if(!replaying&&name!==sectionName)for(const layer of [...layers()].reverse())closeLayer(layer);
   sectionName=name;onSection(name);
@@ -54,7 +54,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
    }
    for(const name of target.layers){
     if(isOpen(name))continue;
-    if(name==='compass')$('phone-compass-dialog').showModal();
+    if(name==='weather')$('forecast-reader')?.showModal();else if(name==='compass')$('phone-compass-dialog').showModal();
     else if(name==='scope'&&dialog.open&&sectionName==='finder')$('finder-scope-view').click();
     else if(name==='sightings'&&dialog.open){$('seen-history').open=true;$('seen-history').scrollIntoView({block:'start'});}
     else if(name==='awake')$('screen-awake-info').open=true;
@@ -83,3 +83,4 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  applying=true;section('objects');applying=false;
  return {section,ensureForecast,checkpoint,batch,open(name){return batch(()=>{if(!dialog.open)launch.click();section(name);});},back:()=>history.back(),restore:()=>history.restore(),locationChanged(){const frame=$('forecast-frame');if(frame.dataset.loadedUrl)ensureForecast();}};
 }
+

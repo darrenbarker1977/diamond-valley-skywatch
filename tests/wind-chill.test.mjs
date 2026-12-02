@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {estimatedWindChill,visibleWindChill,chillText} from '../prototype/wind-chill.js';
+test('known cold windy examples and above-freezing comfort estimates',()=>{assert.equal(visibleWindChill(0,20),-5);assert.equal(visibleWindChill(1,20),-4);assert.equal(visibleWindChill(-10,20),-18);assert.ok(estimatedWindChill(0,20)<-5&&estimatedWindChill(0,20)>-5.5);});
+test('no estimate for missing data, calm wind, warm air or invalid inputs',()=>{for(const [t,v] of [[null,20],[0,null],[NaN,20],[0,0],[0,4.9],[11,30],[Infinity,20],[0,-1],[0,Infinity]])assert.equal(visibleWindChill(t,v),null);});
+test('small cooling differences stay hidden and degrees retain their sign',()=>{assert.equal(visibleWindChill(0,5),null);assert.equal(chillText(-5),'Feels −5°');assert.equal(chillText(0),'Feels 0°');});
