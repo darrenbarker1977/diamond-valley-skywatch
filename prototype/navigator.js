@@ -126,7 +126,6 @@ $('launch').addEventListener('click',()=>{if(!dialog.open)dialog.show();$('launc
 $('close').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('close',()=>{clearInterval(timer);$('launch').setAttribute('aria-expanded','false');$('launch').focus();});
 $('expand').addEventListener('click',()=>{const expanded=dialog.classList.toggle('dv-nav-expanded');$('expand').setAttribute('aria-pressed',String(expanded));$('expand').setAttribute('aria-label',expanded?'Collapse panel':'Expand panel');});
-$('night').addEventListener('click',()=>{const enabled=document.body.classList.toggle('dv-nav-night');$('night').setAttribute('aria-pressed',String(enabled));$('night').textContent=`☾ Red night mode: ${enabled?'on':'off'}`;});
 $('search').addEventListener('input',()=>{$('object-library').open=true;if(positions.size)render();});
 for(const button of document.querySelectorAll('[data-filter]'))button.addEventListener('click',()=>{filter=button.dataset.filter;for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b===button));if(positions.size)render();});
 document.addEventListener('visibilitychange',()=>{if(dialog.open&&!document.hidden)update();});
@@ -327,3 +326,4 @@ const sectionLink=requestedQuery.get('section');
 if(['walkthrough','objects','finder','pointing','equipment','mission','field'].includes(sectionLink)){openAppSection(sectionLink);if(sectionLink==='pointing')readyPointing(null,'alignment');}
 
 }
+
