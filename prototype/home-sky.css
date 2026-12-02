@@ -86,3 +86,5 @@
 .today-hour-wind{display:block;font-size:10px;line-height:1.4;margin-top:4px;color:#b2cbd1;white-space:nowrap}.dv-nav-night .today-hour-wind{color:#ad5e4d}@media(max-width:650px){.today-hour-wind{font-size:9px}}
 
 .dv-nav-night .today-hour time,.dv-nav-night .tonight-arrow{color:var(--muted,#914040)}
+
+.today-hour-feels{display:block;font-size:10px;line-height:1.3;margin-top:3px;color:#e5c992;white-space:nowrap}.dv-nav-night .today-hour-feels{color:var(--muted,#914040)}@media(max-width:650px){.today-hour-feels{font-size:9px}}

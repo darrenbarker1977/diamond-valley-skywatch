@@ -1,9 +1,9 @@
 export const HISTORY_KEY='dvsky-navigation-v1';
 const sections=new Set(['walkthrough','objects','mission','finder','pointing','equipment','field']);
-const panels=new Set(['scope','camera','compass','sightings','awake']);
+const panels=new Set(['scope','camera','compass','sightings','awake','weather']);
 export const homeRoute=()=>({view:'home',underlay:'home',section:'objects',stage:null,layers:[]});
 export function validRoute(value){
- if(!value||!['home','forecast','navigator'].includes(value.view)||!['home','forecast'].includes(value.underlay)||!sections.has(value.section)||!Array.isArray(value.layers)||value.layers.length>5||new Set(value.layers).size!==value.layers.length||value.layers.some(x=>!panels.has(x)))return null;
+ if(!value||!['home','forecast','navigator'].includes(value.view)||!['home','forecast'].includes(value.underlay)||!sections.has(value.section)||!Array.isArray(value.layers)||value.layers.length>panels.size||new Set(value.layers).size!==value.layers.length||value.layers.some(x=>!panels.has(x)))return null;
  if(value.stage!==null&&(!Number.isInteger(value.stage)||value.stage<0||value.stage>4))return null;
  if(value.view!=='navigator'&&value.layers.some(x=>['scope','camera','sightings'].includes(x)))return null;
  if(value.layers.includes('scope')&&value.section!=='finder')return null;
