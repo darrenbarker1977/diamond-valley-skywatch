@@ -1,3 +1,4 @@
+import {createBackup} from './backup-ui.js?v=backup-1';
 import {createHomeTonight} from './home-tonight.js?v=tonight-1';
 import {createHomeSky} from './home-sky.js?v=home-1';
 import {createSightings} from './sightings.js?v=abt-1';
@@ -327,3 +328,7 @@ if(['walkthrough','objects','finder','pointing','equipment','mission','field'].i
 
 }
 
+
+
+const personalBackup=createBackup({catalogue,openHome:()=>document.querySelector('#app-header [data-app-view=home]').click(),onRestored:()=>{practice.stop();pointing.suspend('Backup restored. Confirm this location and align again on this phone.');}});
+if(requestedQuery.has('backup'))personalBackup?.open();
