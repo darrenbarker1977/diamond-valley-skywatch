@@ -1,8 +1,8 @@
 {
   "format": "barker-reference-photos",
-  "libraryRevision": 3,
+  "libraryRevision": 4,
   "count": 238,
-  "totalBytes": 6763509,
+  "totalBytes": 6748913,
   "photos": {
     "Achernar": {
       "path": "assets/reference/Achernar.jpg",
@@ -757,15 +757,15 @@
     "ISS": {
       "path": "assets/reference/ISS.jpg",
       "width": 640,
-      "height": 438,
-      "bytes": 52255,
-      "sha256": "7d5d353c4204de69ce3843779cf52cbc1a81d9832904f5f0c8f7beab6c37c23d",
+      "height": 426,
+      "bytes": 37659,
+      "sha256": "adb83c0cec2c283cb1bba3c391696888ce7293a5112bc77a0216d4e08e799e46",
       "kind": "spacecraft-photo",
-      "source": "https://images-assets.nasa.gov/image/international-space-station-mockup-training_52233924879_o/international-space-station-mockup-training_52233924879_o~small.jpg",
+      "source": "https://www.nasa.gov/wp-content/uploads/2023/03/iss056e201248.jpg?w=640",
       "credit": "NASA",
-      "creditUrl": "https://images.nasa.gov/details/international-space-station-mockup-training_52233924879_o",
-      "title": "International Space Station mockup training",
-      "nasaId": "international-space-station-mockup-training_52233924879_o"
+      "creditUrl": "https://www.nasa.gov/international-space-station/",
+      "title": "International Space Station photographed from Soyuz, Expedition 56",
+      "nasaId": "iss056e201248"
     },
     "Izar": {
       "path": "assets/reference/Izar.jpg",
