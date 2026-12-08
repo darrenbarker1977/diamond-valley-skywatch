@@ -53,6 +53,10 @@ def planet(obj):
     key=obj['id'];nasa=NASA.get(key,'')
     saved=cached(obj)
     if saved:return saved
+    if key=='ISS':
+        for url in ['https://www.nasa.gov/wp-content/uploads/2023/03/iss056e201248.jpg?w=640','https://images-assets.nasa.gov/image/iss056e201248/iss056e201248~small.jpg','https://commons.wikimedia.org/wiki/Special:FilePath/ISS-56_International_Space_Station_fly-around_(01).jpg?width=640']:
+            try:return write(obj,fetch(url),kind='spacecraft-photo',source=url,credit='NASA',creditUrl='https://www.nasa.gov/international-space-station/',title='International Space Station photographed from Soyuz, Expedition 56',nasaId='iss056e201248')
+            except Exception as error:print('ISS source unavailable:',str(error),flush=True)
     queries=[{'nasa_id':nasa,'media_type':'image'}]
     if key=='Sun':queries=[{'q':'Sun full disk SDO','media_type':'image','page_size':100}]
     if key=='ISS':queries=[{'nasa_id':image,'media_type':'image'} for image in ['iss056e201248','s132e012208']]
