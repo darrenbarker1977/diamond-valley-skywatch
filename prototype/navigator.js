@@ -1,33 +1,33 @@
-import {createHomeTargets} from './home-targets.js?v=home-targets-1';
+import {createHomeTargets} from './home-targets.js?v=photos-1';
 import {createBackup} from './backup-ui.js?v=backup-1';
 import {createHomeTonight} from './home-tonight.js?v=tonight-1';
-import {createHomeSky} from './home-sky.js?v=home-1';
-import {createSightings} from './sightings.js?v=abt-1';
+import {createHomeSky} from './home-sky.js?v=photos-1';
+import {createSightings} from './sightings.js?v=photos-1';
 import {createPractice} from './practice.js?v=practice-1';
 import {createWalkthrough} from './walkthrough.js?v=practice-1';
 import {createLocation,site,forecastURL,setSite} from './location.js?v=location-1';
 import {createNavigation} from './navigation.js?v=walk-1';
 import {createEquipment} from './equipment-ui.js?v=folds-1';
-import {createPointing} from './pointing.js?v=practice-1';
+import {createPointing} from './pointing.js?v=photos-1';
 import {catalogue} from './catalogue.js?v=catalogue-1';
 import {skyVector,angle} from './alignment.js?v=field-1';
 import {position,matches} from './positions.js?v=catalogue-1';
 import {createSkyAtlas} from './sky-atlas.js?v=practice-1';
 import {createFinderWindow} from './finder-window.js?v=abt-1';
-import {createFinder} from './finder.js?v=practice-1';
-import {objectVisual,objectStory,discoveryNote} from './object-cards.js?v=field-1';
+import {createFinder} from './finder.js?v=photos-1';
+import {objectVisual,objectPhoto,objectStory,discoveryNote} from './object-cards.js?v=photos-1';
 import {createPlanner} from './planner.js?v=aiming-1';
-import {createNightMission} from './night-mission.js?v=twilight-1';
+import {createNightMission} from './night-mission.js?v=photos-1';
 import {localParts,nightDate,addDays} from './observing-time.js?v=abt-1';
 import {createLiveCompass} from './live-compass.js?v=field-1';
 import {createDiscovery} from './discovery.js';
-import {createFieldTools} from './field-tools.js?v=ready-1';
-import {createStarHops} from './star-hops.js';
+import {createFieldTools} from './field-tools.js?v=photos-1';
+import {createStarHops} from './star-hops.js?v=photos-1';
 import {createScopeView} from './scope-view.js?v=window-1';
 import {createScreenAwake} from './screen-awake.js?v=dismiss-1';
 import {createReadyCheck} from './ready-check.js?v=window-1';
 import {createNextTarget} from './next-target.js?v=seen-1';
-import {createFinderTargets} from './finder-targets.js?v=seen-1';
+import {createFinderTargets} from './finder-targets.js?v=photos-1';
 import {createHapticGuide} from './haptic-guide.js?v=practice-1';
 import {createContextHelp} from './context-help.js';
 import {createExperience} from './experience.js?v=experience-1';
@@ -94,7 +94,7 @@ function render(){
     list.replaceChildren(...objects.map(o=>{
       const button=node('button',undefined,'dv-nav-object');button.type='button';button.dataset.id=o.id;
       const label=node('span');label.append(node('strong',o.name),node('small',`${o.id===o.name?o.type:o.id+' · '+o.type}`));
-      button.append(label,node('span','','dv-nav-alt'));button.addEventListener('click',()=>chooseObject(o.id));return button;
+      button.append(objectPhoto(o,{decorative:true,className:'catalogue-photo'}),label,node('span','','dv-nav-alt'));button.addEventListener('click',()=>chooseObject(o.id));return button;
     }));list.dataset.ids=ids;
   }
   for(const button of list.children){const p=positions.get(button.dataset.id);button.setAttribute('aria-pressed',String(button.dataset.id===selected));button.lastChild.textContent=p.alt>0?`${degrees(p.alt)} up`:'Below horizon';}
@@ -108,7 +108,7 @@ function render(){
   const hero=same?detail.querySelector(':scope > .object-visual'):null;
   const heading=node('div',undefined,'object-caption');heading.append(node('span',o.type.toUpperCase(),'dv-nav-eyebrow'),node('span',story.difficulty,'object-difficulty'),Object.assign(node('h3',o.name),{id:'target-name'}));
   const sun=positions.get('Sun');const availability=o.id==='Sun'?'Solar observing requires specialist protection':p.alt<=0?'Below the horizon · plan for another time':sun?.alt>-6?'Daylight or bright twilight · sky positions shown for planning':p.alt<20?'Low in the sky · watch for obstacles':'Above the horizon · check your actual sky';
-  heading.append(node('p',(practice.active?'Practice sky · ':planner.planning?'Planned sky · ':'')+availability,'object-availability'),node('p',`${compass(p.az)} · ${degrees(p.alt)} up · ${degrees(p.az)} true azimuth`,'object-position'),node('p',discoveryNote(o),'object-fact'));detail.replaceChildren(hero||objectVisual(o,{compass:true}),heading);
+  heading.append(node('p',(practice.active?'Practice sky · ':planner.planning?'Planned sky · ':'')+availability,'object-availability'),node('p',`${compass(p.az)} · ${degrees(p.alt)} up · ${degrees(p.az)} true azimuth`,'object-position'),node('p',discoveryNote(o),'object-fact'));detail.replaceChildren(hero||objectVisual(o),heading);
   const stats=node('dl',undefined,'dv-nav-stats');
   for(const [label,value] of [['ALTITUDE',degrees(p.alt)],['TRUE AZIMUTH',`${degrees(p.az)} ${compass(p.az)}`]]){const group=node('div');group.append(node('dt',label),node('dd',value));stats.append(group);}
   const actions=node('div',undefined,'object-actions'),findButton=node('button',planner.planning?'⌖ Find in the live sky':'⌖ Find this object'),center=node('button','Show on sky map');findButton.id='find-selected';center.id='center-selected';findButton.type=center.type='button';findButton.disabled=o.id==='Sun';findButton.addEventListener('click',()=>{if(currentPointing?.alignment?.calibrated)startLiveGuidance();else openWalkthrough('capture');});center.addEventListener('click',()=>{$('atlas-card').open=true;atlas.centerTarget();$('atlas-card').scrollIntoView({block:'nearest'});});actions.append(findButton,center);if(p.alt<=0||sun?.alt>-6){const plan=node('button','Plan another time');plan.type='button';plan.id='plan-selected';plan.addEventListener('click',()=>appHelpAction('plan'));actions.append(plan);}const kitLink=node('button','My eyepieces');kitLink.type='button';kitLink.id='object-kit-link';kitLink.addEventListener('click',()=>appHelpAction(equipment.current()?'kit':'telescope'));actions.append(kitLink);detail.append(actions);
@@ -334,4 +334,5 @@ if(['walkthrough','objects','finder','pointing','equipment','mission','field'].i
 
 const personalBackup=createBackup({catalogue,openHome:()=>document.querySelector('#app-header [data-app-view=home]').click(),onRestored:()=>{practice.stop();pointing.suspend('Backup restored. Confirm this location and align again on this phone.');}});
 if(requestedQuery.has('backup'))personalBackup?.open();
+
 

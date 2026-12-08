@@ -1,4 +1,4 @@
-import {objectStory,objectVisual} from './object-cards.js?v=field-1';
+import {objectStory,objectVisual} from './object-cards.js?v=photos-1';
 import {viewingPlan,describe} from './eyepieces.js?v=catalogue-1';
 export function createFinder({onSetup,onMode,onStop,onSky,onAdvance,onPick,getKit}){
  const $=id=>document.getElementById(id);let lastId='',preferredMode=$('pointing-mode').value;
@@ -48,3 +48,4 @@ export function createFinder({onSetup,onMode,onStop,onSky,onAdvance,onPick,getKi
   fail(){set('finder-destination','Sky calculation unavailable');set('finder-coordinates','');this.pose({ready:false,message:'No sky position or pointing direction will be substituted.'});}
  };
 }
+

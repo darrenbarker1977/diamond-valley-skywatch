@@ -4,9 +4,9 @@ import {savedWeather,weatherSnapshot,weatherKey,coordinateKey,assessWeather,weat
 import {localLabel,shortClock,nightDate} from './observing-time.js?v=abt-1';
 import {viewingPlan,describe} from './eyepieces.js?v=catalogue-1';
 import {catalogue} from './catalogue.js?v=catalogue-1';
-import {objectStory,objectVisual} from './object-cards.js?v=field-1';
+import {objectStory,objectPhoto} from './object-cards.js?v=photos-1';
 export function createNightMission({A,site,getContext,getKit,ensureForecast,onLive,onPreview,onWeather}){
- const $=id=>document.getElementById(id);let active=false,snapshot=null,siteKey=coordinateKey(site),nightKey='',current='',visited=new Set(),model={steps:[]},failure='',waiting=false,sessionStarted=0,sessionEnd=0,totalStops=0;
+ const $=id=>document.getElementById(id);const currentPhoto=document.createElement('span');currentPhoto.className='mission-current-photo';$('mission-current-name').before(currentPhoto);let photoId='';let active=false,snapshot=null,siteKey=coordinateKey(site),nightKey='',current='',visited=new Set(),model={steps:[]},failure='',waiting=false,sessionStarted=0,sessionEnd=0,totalStops=0;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  const set=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
  const duration=createMissionDuration({onChange:minutes=>{if(current&&minutes>0){sessionEnd=sessionStarted+minutes*60000;totalStops=missionStopCount(minutes);}refresh();}});
@@ -29,7 +29,7 @@ export function createNightMission({A,site,getContext,getKit,ensureForecast,onLi
   for(const [index,step] of model.steps.entries()){
    const object=step.object,item=node('li',undefined,'mission-stop');item.dataset.id=object.id;item.dataset.time=step.date.toISOString();
    const heading=node('div',undefined,'mission-stop-heading'),number=node('span',String(index+1),'mission-number'),body=node('div');
-   body.append(node('span',shortClock(step.date,c.zone),'mission-stop-time'),node('h4',object.name),node('p',object.id===object.name?object.type:object.id+' · '+object.type,'mission-stop-kind'));heading.append(number,body);item.append(heading);
+   body.append(node('span',shortClock(step.date,c.zone),'mission-stop-time'),node('h4',object.name),node('p',object.id===object.name?object.type:object.id+' · '+object.type,'mission-stop-kind'));heading.append(number,body);item.append(objectPhoto(object,{className:'mission-reference-photo'}),heading);
    const plan=viewingPlan(object,getKit(),step.alt),choice=plan.steps[1]||plan.steps[0];
    item.append(node('p',choice?'Eyepiece: '+describe(choice.choice):plan.note,'mission-lens'));
    if(choice&&plan.steps[1])item.append(node('p','Find it first with '+describe(plan.steps[0].choice)+'.','mission-position'));
@@ -38,7 +38,7 @@ export function createNightMission({A,site,getContext,getKit,ensureForecast,onLi
    const light=step.sunAltitude>-10?'Twilight · bright Moon or planet stop':step.sunAltitude>-12?'Dim twilight · some daylight remains':step.sunAltitude>-18?'Faint twilight · some daylight remains':'No twilight · Moon and local lights still affect darkness';
    const sky=node('p','Sky at this scheduled stop: '+light,'mission-position mission-light');sky.dataset.sunAltitude=String(step.sunAltitude);item.append(sky);
    const outlook=assessWeather(step.weather);item.dataset.weather=outlook.known?(outlook.usable?'suitable':'caution'):'unknown';item.append(node('p',outlook.known?outlook.reason:'Weather unavailable for this stop · visibility unconfirmed.',outlook.usable?'mission-position':'mission-wait'));
-   const extra=node('details',undefined,'mission-object-notes');extra.dataset.object=object.id;extra.open=openIds.has(object.id);extra.append(node('summary','What to look for'),objectVisual(object),node('p',objectStory(object).expect));item.append(extra);
+   const extra=node('details',undefined,'mission-object-notes');extra.dataset.object=object.id;extra.open=openIds.has(object.id);extra.append(node('summary','What to look for'),node('p',objectStory(object).expect));item.append(extra);
    const controls=node('div',undefined,'mission-stop-actions'),find=node('button','⌖ Find now'),preview=node('button','Preview this sky');find.type=preview.type='button';
    const state=assessment(object.id);find.disabled=!state.usable;find.title=state.usable?'Use current sky positions. '+state.reason:state.reason;
    find.dataset.missionAction='live';preview.dataset.missionAction='preview';find.dataset.object=preview.dataset.object=object.id;
@@ -49,7 +49,7 @@ export function createNightMission({A,site,getContext,getKit,ensureForecast,onLi
   $('mission-stops').replaceChildren(...items);
   if(!items.length){const empty=node('li',model.reason||'No route is available for this observing window. Choose another date or start time.','mission-empty');$('mission-stops').append(empty);}
   $('mission-current').hidden=!current;
-  if(current){const object=catalogue.find(o=>o.id===current),state=assessment(current);set('mission-current-name',object.name);set('mission-current-status',!c.planning&&sessionEnd&&now>=sessionEnd?'Your session time has finished. Your target stays selected; end the session to build another route.':state.usable?state.reason+' Your selected target is kept while upcoming stops update.':state.reason+' Your target remains selected.');$('mission-current-open').disabled=!state.usable;}
+  if(current){const object=catalogue.find(o=>o.id===current),state=assessment(current);if(photoId!==object.id){currentPhoto.replaceChildren(objectPhoto(object,{decorative:true}));photoId=object.id;}set('mission-current-name',object.name);set('mission-current-status',!c.planning&&sessionEnd&&now>=sessionEnd?'Your session time has finished. Your target stays selected; end the session to build another route.':state.usable?state.reason+' Your selected target is kept while upcoming stops update.':state.reason+' Your target remains selected.');$('mission-current-open').disabled=!state.usable;}
   const next=model.steps.find(step=>assessment(step.object.id).usable);$('mission-next').disabled=!next;$('mission-next').dataset.object=next?.object.id||'';
   $('finder-mission-next').hidden=!current;$('finder-mission-next').disabled=!next;set('finder-mission-next',next?'Next mission stop: '+next.object.name:'No suitable next stop right now');$('finder-mission-note').hidden=!current;if(current)set('finder-mission-note','Night Mission: '+assessment(current).reason);
   if(focus){const button=[...$('mission-stops').querySelectorAll('button')].find(el=>el.dataset.missionAction===focus.action&&el.dataset.object===focus.id);button?.focus({preventScroll:true});}
@@ -87,3 +87,4 @@ export function createNightMission({A,site,getContext,getKit,ensureForecast,onLi
  $('mission-end').addEventListener('click',()=>{current='';visited.clear();sessionStarted=sessionEnd=totalStops=0;refresh();});
  return {activate,refresh,get active(){return active;},get snapshot(){return snapshot;},locationChanged(){const key=coordinateKey(site);if(key!==siteKey){siteKey=key;nightKey='';current='';visited.clear();sessionStarted=sessionEnd=totalStops=0;snapshot=null;failure='';if(active){loadSaved();ensureForecast();}}if(active){onWeather();refresh();}}};
 }
+

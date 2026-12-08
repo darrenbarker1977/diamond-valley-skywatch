@@ -1,3 +1,4 @@
+import {objectPhoto} from './object-cards.js?v=photos-1';
 import {createSkyAtlas} from './sky-atlas.js?v=atlas-1';
 import {positionFor} from './sky-position.js?v=catalogue-1';
 import {localParts} from './observing-time.js?v=abt-1';
@@ -42,7 +43,7 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  new MutationObserver(locationUI).observe($('location-status'),{childList:true,subtree:true,characterData:true});
  locationUI();
  const target=document.createElement('div');target.id='home-sky-target';target.className='home-sky-target';target.hidden=true;
- const targetName=document.createElement('strong'),targetPlace=document.createElement('span'),targetButton=document.createElement('button');targetButton.type='button';targetButton.textContent='View target';target.append(targetName,targetPlace,targetButton);card.querySelector('.atlas-follow-panel').after(target);
+ const targetPhoto=document.createElement('span');targetPhoto.className='home-sky-photo-host';let targetPhotoId='';const targetName=document.createElement('strong'),targetPlace=document.createElement('span'),targetButton=document.createElement('button');targetButton.type='button';targetButton.textContent='View target';target.append(targetPhoto,targetName,targetPlace,targetButton);card.querySelector('.atlas-follow-panel').after(target);
  // Keep the existing controls, event handlers, mode choices and saved data.
  const dock=document.createElement('nav');dock.className='home-tool-dock';dock.setAttribute('aria-label','Observing tools');
  const oldActions=home.querySelector('.dv-app-cards');for(const button of [home.querySelector('.home-find-target'),...oldActions.querySelectorAll('button'),home.querySelector('.home-mission')])if(button&&!dock.contains(button))dock.append(button);
@@ -51,7 +52,7 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  const sky=createSkyAtlas({A,site,catalogue,prefix:'home-',phonePreview:true,onPreviewToggle:enabled=>{following=enabled;if(enabled)compass.enable();paint();},onSelect:id=>{selected=id;target.hidden=false;renderTarget();refresh(true);}});
  const visible=()=>!document.hidden&&!home.hidden;
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
- function renderTarget(){const o=catalogue.find(o=>o.id===selected),p=positions.get(selected);if(!o||!p)return;targetName.textContent=o.name;targetPlace.textContent=p.alt>0?`${Math.round(p.alt)}° up · calculated for ${site.label}`:'Below the selected location’s horizon';}
+ function renderTarget(){const o=catalogue.find(o=>o.id===selected),p=positions.get(selected);if(!o||!p)return;if(targetPhotoId!==o.id){const photo=objectPhoto(o,{decorative:true});targetPhoto.replaceChildren(photo);targetPhotoId=o.id;}targetName.textContent=o.name;targetPlace.textContent=p.alt>0?`${Math.round(p.alt)}° up · calculated for ${site.label}`:'Below the selected location’s horizon';}
  function paint(){
   if(!visible())return;
   const pose=getPointing(),aligned=!!pose?.map?.calibrated&&!pose.practice;
@@ -87,3 +88,4 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  setInterval(()=>refresh(),10000);refresh(true);
  return {refresh,pose(){pointingStamp=performance.now();paint();},get following(){return following;},unsubscribe};
 }
+

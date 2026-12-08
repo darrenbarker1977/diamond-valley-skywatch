@@ -1,5 +1,5 @@
 import {rankTargets} from './forecast-targets.js?v=mission-1';
-import {objectVisual} from './object-cards.js?v=field-1';
+import {objectPhoto} from './object-cards.js?v=photos-1';
 import {viewingPlan,describe} from './eyepieces.js?v=catalogue-1';
 import {nightDate,localInstant,shortClock} from './observing-time.js?v=abt-1';
 import {coordinateKey,weatherAt,assessWeather} from './mission-weather.js?v=abt-1';
@@ -23,7 +23,7 @@ export function homeTargetModel(A,{site,now=new Date(),snapshot=null,limit=6}){
 }
 export function createHomeTargets({A,site,getSnapshot=()=>null,getKit,onTarget,onBrowse}){
  const home=document.getElementById('home-view'),card=document.createElement('details');card.id='home-targets';card.className='home-targets tidy-panel';card.open=true;
- card.innerHTML='<summary><span><span class="home-target-kicker">A LITTLE SKY INSPIRATION</span><strong>Tonight’s best targets</strong></span><span class="home-target-order">Earliest first</span></summary><div class="home-target-body"><p id="home-target-place"></p><div id="home-target-list"></div><p id="home-target-status" role="status"></p><button type="button" id="home-target-browse">Browse all objects</button><details class="home-target-notes"><summary>About these times</summary><p>Roughly 30-minute estimates for the remaining night, based on darkness, useful altitude, Moon interference and the forecast where available. Cloud does not remove every target: poor conditions remain a caution for planning. Reference photos and illustrations are not eyepiece previews. Terrain and actual visibility are unconfirmed.</p></details></div>';
+ card.innerHTML='<summary><span><span class="home-target-kicker">A LITTLE SKY INSPIRATION</span><strong>Tonight’s best targets</strong></span><span class="home-target-order">Earliest first</span></summary><div class="home-target-body"><p id="home-target-place"></p><div id="home-target-list"></div><p id="home-target-status" role="status"></p><button type="button" id="home-target-browse">Browse all objects</button><details class="home-target-notes"><summary>About these times</summary><p>Roughly 30-minute estimates for the remaining night, based on darkness, useful altitude, Moon interference and the forecast where available. Cloud does not remove every target: poor conditions remain a caution for planning. Reference photographs do not predict the view through an eyepiece. Terrain and actual visibility are unconfirmed.</p></details></div>';
  home.querySelector('#home-sky-slot').after(card);
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./home-targets.css?v=home-targets-1',import.meta.url).href;document.head.append(css);
  const $=id=>document.getElementById(id),list=$('home-target-list');let signature='';
@@ -37,7 +37,7 @@ export function createHomeTargets({A,site,getSnapshot=()=>null,getKit,onTarget,o
    const ids=model.targets.map(item=>item.object.id).join('|');
    if(list.dataset.ids!==ids){list.replaceChildren(...model.targets.map(item=>{
     const button=document.createElement('button');button.type='button';button.className='home-target-card';button.dataset.object=item.object.id;
-    const image=objectVisual(item.object);const caption=image.querySelector('figcaption');if(caption){caption.replaceChildren();caption.hidden=true;}image.classList.add('home-target-thumb');image.setAttribute('aria-hidden','true');image.title=image.querySelector('img')?item.object.name+' reference photo':item.object.type+' illustration';
+    const image=objectPhoto(item.object,{decorative:true,className:'home-target-thumb'});
     const text=document.createElement('span');text.className='home-target-copy';const title=document.createElement('strong');title.textContent=item.object.name;const clock=document.createElement('time');clock.className='home-target-time';const lens=document.createElement('small');lens.className='home-target-lens';text.append(title,clock,lens);button.append(image,text);button.addEventListener('click',()=>onTarget(item.object.id));return button;
    }));list.dataset.ids=ids;}
    model.targets.forEach((item,i)=>{const button=list.children[i],clock=button.querySelector('time'),lens=button.querySelector('.home-target-lens'),plan=viewingPlan(item.object,kit,item.alt),choice=(plan.steps[1]||plan.steps[0])?.choice;
@@ -51,3 +51,4 @@ export function createHomeTargets({A,site,getSnapshot=()=>null,getKit,onTarget,o
  card.addEventListener('toggle',()=>refresh());new MutationObserver(()=>refresh()).observe(home,{attributes:true,attributeFilter:['hidden']});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});window.addEventListener('pageshow',()=>refresh());setInterval(()=>refresh(),60000);refresh();
  return {refresh};
 }
+

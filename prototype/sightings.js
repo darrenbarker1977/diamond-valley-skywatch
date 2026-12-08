@@ -1,3 +1,4 @@
+import {objectPhoto} from './object-cards.js?v=photos-1';
 import {captureSightingWeather,describeSightingWeather} from './sighting-weather.js?v=seen-weather-1';
 import {savedWeather} from './mission-weather.js?v=abt-1';
 import {createSightingsStore,preferUnseen,SIGHTINGS_KEY} from './sightings-store.js?v=seen-1';
@@ -45,7 +46,7 @@ export function createSightings({site,catalogue,getSelected,getEyepiece,getConte
   const query=$('seen-search').value.trim().toLowerCase(),all=[...state.records].sort((a,b)=>b.observedAt.localeCompare(a.observedAt)||a.id.localeCompare(b.id)).filter(r=>!query||(name(r.objectId)+' '+r.objectId+' '+r.site.label+' '+dateLabel(r)).toLowerCase().includes(query));
   const shown=all.slice(0,limit),key=JSON.stringify(shown);$('seen-list-count').textContent=all.length?`Showing ${shown.length} of ${all.length} ${all.length===1?'sighting':'sightings'}.`:query?'No matching sightings.':'No sightings yet. Choose an object and tap Seen it after you have identified it.';$('seen-more').hidden=shown.length>=all.length;
   if(key===signature)return;signature=key;
-  $('seen-list').replaceChildren(...shown.map(r=>{const li=node('li'),details=node('details'),summary=node('summary'),title=node('strong',name(r.objectId)),when=node('span',dateLabel(r)),where=node('small',r.site.label);summary.append(title,when,where);details.append(summary,node('p',coordinates(r.site)+(r.site.confirmed?' · presence confirmed when recorded':' · selected observing site; presence was not confirmed')));
+  $('seen-list').replaceChildren(...shown.map(r=>{const li=node('li'),details=node('details'),summary=node('summary'),title=node('strong',name(r.objectId)),when=node('span',dateLabel(r)),where=node('small',r.site.label);summary.append(objectPhoto(catalogue.find(o=>o.id===r.objectId),{decorative:true}),title,when,where);details.append(summary,node('p',coordinates(r.site)+(r.site.confirmed?' · presence confirmed when recorded':' · selected observing site; presence was not confirmed')));
    details.append(node('p',r.eyepiece?`${r.eyepiece.name} · ${r.eyepiece.mm} mm · about ${Math.round(r.eyepiece.power)}×`:'Eyepiece was not selected.'));
    const weather=describeSightingWeather(r.weather,r.observedAt);details.append(node('p',weather.summary));if(weather.detail)details.append(node('p',weather.detail));
    const actions=node('div');actions.className='seen-entry-actions';const open=node('button','Open object'),remove=node('button','Remove sighting');open.type=remove.type='button';open.dataset.seenObject=r.objectId;open.addEventListener('click',()=>onTarget(r.objectId));remove.setAttribute('aria-label','Remove sighting of '+name(r.objectId)+' at '+dateLabel(r));remove.addEventListener('click',()=>run(()=>{const removed=store.remove(r.id);if(removed){undo={kind:'remove',record:removed};message='Removed '+name(r.objectId)+' sighting. You can Undo.';}else message='That sighting was already removed.';}));actions.append(open,remove);details.append(actions);li.dataset.sighting=r.id;li.append(details);return li;}));
@@ -68,3 +69,4 @@ export function createSightings({site,catalogue,getSelected,getEyepiece,getConte
  env.addEventListener('storage',event=>{if(event.key===SIGHTINGS_KEY||event.key===null){state=store.reload();signature='';paint();onChange();}});
  paint();return {refresh:paint,ids,preferNew:()=>preferNew,order:items=>preferUnseen(items,ids(),preferNew),place(section){const slot=$(section==='objects'?'seen-object-slot':'seen-finder-slot');if(widget.parentElement!==slot)slot.append(widget);paint();}};
 }
+
