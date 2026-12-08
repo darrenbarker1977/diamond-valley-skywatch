@@ -39,16 +39,25 @@ def write(obj,data,**metadata):
     return key,dict(path=path,width=width,height=height,bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),**metadata)
 def planet(obj):
     key=obj['id'];nasa=NASA[key]
-    query='https://images-api.nasa.gov/search?'+urllib.parse.urlencode({'nasa_id':nasa,'media_type':'image'})
-    items=json.loads(fetch(query))['collection']['items']
-    found=next((i for i in items if i.get('data',[{}])[0].get('nasa_id')==nasa),None)
-    if not found:raise ValueError('NASA image not found: '+nasa)
-    info=found['data'][0];title=info.get('title','');description=info.get('description','')
-    if key.lower() not in (title+' '+description).lower() and not(key=='Sun' and 'solar' in (title+' '+description).lower()):raise ValueError('Wrong body in NASA metadata: '+key+' / '+title)
-    if re.search(r'artist.s (?:concept|impression|illustration)|computer.simulated|computer.generated|illustration of|rendering of',title+' '+description,re.I):raise ValueError('Non-photographic NASA image: '+key+' / '+title)
-    url=f'https://images-assets.nasa.gov/image/{nasa}/{nasa}~small.jpg'
-    print(json.dumps({'object':key,'nasa_id':nasa,'title':title}),flush=True)
-    return write(obj,fetch(url),kind='spacecraft-photo',source=url,credit='NASA / JPL-Caltech'+(' / ESA' if 'ESA' in description else ''),creditUrl='https://images.nasa.gov/details/'+nasa,title=title,nasaId=nasa)
+    queries=[{'nasa_id':nasa,'media_type':'image'}]
+    if key=='Venus':queries=[{'q':'Venus Mariner 10','media_type':'image','page_size':100}]
+    rejected=[]
+    for query in queries:
+        items=json.loads(fetch('https://images-api.nasa.gov/search?'+urllib.parse.urlencode(query)))['collection']['items']
+        items.sort(key=lambda item:('venus' in item.get('data',[{}])[0].get('title','').lower(), 'mariner' in item.get('data',[{}])[0].get('title','').lower()),reverse=True)
+        for found in items:
+            info=found.get('data',[{}])[0];title=info.get('title','');description=info.get('description','');text=title+' '+description
+            if key.lower() not in text.lower() and not(key=='Sun' and 'solar' in text.lower()):continue
+            if re.search(r'artist.s (?:concept|impression|illustration)|computer.simulated|computer.generated|illustration of|rendering of',text,re.I):
+                rejected.append(title);continue
+            nasa=info.get('nasa_id','')
+            if not nasa:continue
+            url=f'https://images-assets.nasa.gov/image/{urllib.parse.quote(nasa)}/{urllib.parse.quote(nasa)}~small.jpg'
+            print(json.dumps({'object':key,'nasa_id':nasa,'title':title}),flush=True)
+            try:return write(obj,fetch(url),kind='spacecraft-photo',source=url,credit='NASA / JPL-Caltech'+(' / ESA' if 'ESA' in description else ''),creditUrl='https://images.nasa.gov/details/'+urllib.parse.quote(nasa),title=title,nasaId=nasa)
+            except Exception as error:rejected.append(title+': '+str(error))
+    raise ValueError('No photographic source for '+key+': '+str(rejected))
+
 def survey(obj):
     key=obj['id'];size=obj.get('sizeArcmin',0)
     fov=min(14,max(.08 if obj['type']=='Double star' else .18,(size or (6 if obj['type']=='Double star' else 12))/60*1.6))
