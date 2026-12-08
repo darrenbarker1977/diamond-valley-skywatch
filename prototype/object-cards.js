@@ -1,8 +1,5 @@
-import {compassVisual} from './live-compass.js?v=field-1';
-const photos={
- Moon:['moon','PIA00405'],Saturn:['saturn','PIA17172'],Jupiter:['jupiter','PIA22946'],
- M31:['m31','PIA04921'],M42:['m42','PIA04227'],M45:['m45','PIA09262'],NGC5139:['omega-centauri','PIA10372']
-};
+import {objectPhoto,photoInfo} from './reference-photos.js?v=photos-1';
+export {objectPhoto,photoInfo} from './reference-photos.js?v=photos-1';
 const expectations={
  Moon:'Look for sharp crater rims and mountains near the light–dark boundary. Near full Moon, the view is bright and flatter because shadows are shorter.',
  Saturn:'A small, pale planet with rings. Their apparent tilt changes with the years. Steady air matters more than maximum magnification.',
@@ -44,14 +41,9 @@ export function discoveryNote(object){
  const facts={'Moon':'Earth’s natural satellite. Its phase and observing times change through the month.','Planet':'A world in our Solar System. Its position changes against the background stars.','Star':'A named star: a useful landmark for learning this part of the sky.','Double star':'A multiple-star target, useful for practising identification and careful focusing.','Open cluster':'A group of stars with a shared origin. A useful target for a low-power start.','Globular cluster':'An ancient, gravitationally bound stellar system.','Galaxy':'A separate stellar system beyond the Milky Way. Prioritize a dark, clear observing window.','Nebula':'A region of interstellar gas and dust. Prefer a dark, clear observing window.','Planetary nebula':'Material shed by an aging star. Careful identification of the surrounding stars helps.','Supernova remnant':'Material left after a stellar explosion. Best saved for a darker observing session.'};
  return facts[object.type]||'A catalogue target for exploring this region of the sky.';
 }
-export function objectVisual(object,{compass=false}={}){
- if(compass&&['Star','Double star'].includes(object.type))return compassVisual();
- const figure=document.createElement('figure');figure.className='object-visual';figure.dataset.kind=object.type.toLowerCase().replaceAll(' ','-');
- const photo=photos[object.id];
- if(photo){const img=document.createElement('img');img.src=new URL('../assets/objects/'+photo[0]+'.jpg',import.meta.url).href;img.alt=object.name+' — NASA image';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>{img.hidden=true;figure.classList.add('image-unavailable');figure.querySelector('figcaption').textContent='Photo unavailable · '+object.type+' illustration';},{once:true});figure.append(img);}
- const mark=document.createElement('span');mark.className='object-illustration';mark.setAttribute('aria-hidden','true');mark.textContent=object.type==='Planet'?'◎':object.type==='Double star'?'✦':object.type==='Galaxy'?'◌':object.type==='Moon'?'☾':'✧';figure.append(mark);
- const caption=document.createElement('figcaption');
- if(photo){const credit=document.createElement('a');credit.href='https://images.nasa.gov/details/'+photo[1];credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='NASA / JPL image ↗';caption.append(credit);}
- else caption.textContent=object.type+' illustration';
+export function objectVisual(object){
+ const figure=document.createElement('figure');figure.className='object-visual reference-photo';figure.dataset.kind=object.type.toLowerCase().replaceAll(' ','-');figure.dataset.object=object.id;figure.append(objectPhoto(object));
+ const caption=document.createElement('figcaption'),photo=photoInfo(object);
+ if(photo){const credit=document.createElement('a');credit.href=photo.creditUrl;credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent=photo.credit+' · reference photo';caption.append(credit);}else caption.textContent='Reference photo unavailable';
  figure.append(caption);return figure;
 }

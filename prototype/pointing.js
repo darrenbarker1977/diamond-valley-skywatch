@@ -1,9 +1,11 @@
+import {objectVisual} from './object-cards.js?v=photos-1';
 import {site} from './location.js?v=location-1';
 import {OrientationSession} from './sensors.js';
 import {skyVector,skyAngles,singleAlignment,alignedDirection,solveAlignment,validateAlignment,applyRotation,stableSample,guidance,angle} from './alignment.js?v=field-1';
 import {easyTargets,easyObjects} from './easy-targets.js?v=catalogue-1';
 export function createPointing({A,catalogue,position,getSelected,getAlignmentEyepiece=()=>'',onTargetSelect=()=>{},onAligned=()=>{},onNext=()=>{},onPose=()=>{},getTimeContext=()=>({practice:false,instant:new Date()}),allowGuidance=()=>true,env=window}){
  const $=id=>document.getElementById(id);
+ const alignmentPhoto=document.createElement('div');alignmentPhoto.id='alignment-target-photo';alignmentPhoto.hidden=true;$('alignment-target').after(alignmentPhoto);
  let samples=[],model=null,verified=false,checkError=null,choices=[],cameraStream=null,cameraGeneration=0,cameraLive=false,isDaylight=false;
  const session=new OrientationSession(env,()=>paint());
  const mode=()=>practiceMode()?'handheld':$('pointing-mode').value;
@@ -44,6 +46,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
  }
  function identify(){
   const object=choices.find(o=>o.id===$('alignment-target').value);
+  alignmentPhoto.hidden=!object;if(object&&alignmentPhoto.dataset.object!==object.id){alignmentPhoto.dataset.object=object.id;alignmentPhoto.replaceChildren(objectVisual(object));}if(!object){delete alignmentPhoto.dataset.object;alignmentPhoto.replaceChildren();}
   $('identify-help').textContent=practiceMode()?'Practice reference only: hold the phone still in any comfortable direction and confirm the assumption. Real alignment after dusk requires identifying and centring the actual object.':object?easyObjects[object.id].hint+' Its map position is selected for you when sensors are enabled. A fist at arm’s length spans roughly 10° of sky. Never aim at or near the Sun. '+(mode()==='mounted'?getAlignmentEyepiece():''):'';
  }
  function paint(){
@@ -178,3 +181,4 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
  $('camera-tools').addEventListener('toggle',()=>{if(!$('camera-tools').open)stopCamera();});
  setup();refresh();return {refresh,paint,suspend,hideCamera:stopCamera};
 }
+
