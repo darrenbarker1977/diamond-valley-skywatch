@@ -1,7 +1,8 @@
 {
   "format": "barker-reference-photos",
-  "count": 237,
-  "totalBytes": 6731122,
+  "libraryRevision": 2,
+  "count": 238,
+  "totalBytes": 6757942,
   "photos": {
     "Achernar": {
       "path": "assets/reference/Achernar.jpg",
@@ -752,6 +753,19 @@
       "raDeg": 160.725,
       "decDeg": -64.4,
       "fieldDegrees": 2.66667
+    },
+    "ISS": {
+      "path": "assets/reference/ISS.jpg",
+      "width": 640,
+      "height": 426,
+      "bytes": 46688,
+      "sha256": "8bc3498c5df52faeeeec415386d417995722ba5a22e1e1d0dcc799dc4b769573",
+      "kind": "spacecraft-photo",
+      "source": "https://images-assets.nasa.gov/image/iss074e0000129/iss074e0000129~small.jpg",
+      "credit": "NASA / JPL-Caltech",
+      "creditUrl": "https://images.nasa.gov/details/iss074e0000129",
+      "title": "The Soyuz MS-27 spacecraft backs ways from the International Space Station",
+      "nasaId": "iss074e0000129"
     },
     "Izar": {
       "path": "assets/reference/Izar.jpg",
@@ -3341,15 +3355,15 @@
     "Saturn": {
       "path": "assets/reference/Saturn.jpg",
       "width": 640,
-      "height": 248,
-      "bytes": 10255,
-      "sha256": "4ae4fe175efbef6642d3bff13cb9b0e11c893574662193f60aedbc2836921e6d",
+      "height": 325,
+      "bytes": 13892,
+      "sha256": "80a81fcf6719857074be977f0eec86bbe5c304fdc164dcab11836d3488f6b7cf",
       "kind": "spacecraft-photo",
-      "source": "https://images-assets.nasa.gov/image/PIA17172/PIA17172~small.jpg",
+      "source": "https://images-assets.nasa.gov/image/PIA21046/PIA21046~small.jpg",
       "credit": "NASA / JPL-Caltech",
-      "creditUrl": "https://images.nasa.gov/details/PIA17172",
-      "title": "The Day the Earth Smiled",
-      "nasaId": "PIA17172"
+      "creditUrl": "https://images.nasa.gov/details/PIA21046",
+      "title": "Saturn, Approaching Northern Summer",
+      "nasaId": "PIA21046"
     },
     "Scheat": {
       "path": "assets/reference/Scheat.jpg",
@@ -3444,15 +3458,15 @@
     "Sun": {
       "path": "assets/reference/Sun.jpg",
       "width": 640,
-      "height": 619,
-      "bytes": 47051,
-      "sha256": "0d8831c710c37b30bac5f144d7f21f4920575c6aca7b7a8691f83a047be34102",
+      "height": 360,
+      "bytes": 23546,
+      "sha256": "9310f7ed0373e19002c34f81da534706dedb3bc3e43761cc2d4a89d3a22e545a",
       "kind": "spacecraft-photo",
-      "source": "https://images-assets.nasa.gov/image/PIA03149/PIA03149~small.jpg",
-      "credit": "NASA / JPL-Caltech / ESA",
-      "creditUrl": "https://images.nasa.gov/details/PIA03149",
-      "title": "Handle-shaped Prominence",
-      "nasaId": "PIA03149"
+      "source": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002069/GSFC_20171208_Archive_e002069~small.jpg",
+      "credit": "NASA / JPL-Caltech",
+      "creditUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002069",
+      "title": "SDO:AIA Full-Disk View of Launching Filament",
+      "nasaId": "GSFC_20171208_Archive_e002069"
     },
     "Tiaki": {
       "path": "assets/reference/Tiaki.jpg",
