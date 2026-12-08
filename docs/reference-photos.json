@@ -1,8 +1,8 @@
 {
   "format": "barker-reference-photos",
-  "libraryRevision": 2,
+  "libraryRevision": 3,
   "count": 238,
-  "totalBytes": 6757942,
+  "totalBytes": 6763509,
   "photos": {
     "Achernar": {
       "path": "assets/reference/Achernar.jpg",
@@ -757,15 +757,15 @@
     "ISS": {
       "path": "assets/reference/ISS.jpg",
       "width": 640,
-      "height": 426,
-      "bytes": 46688,
-      "sha256": "8bc3498c5df52faeeeec415386d417995722ba5a22e1e1d0dcc799dc4b769573",
+      "height": 438,
+      "bytes": 52255,
+      "sha256": "7d5d353c4204de69ce3843779cf52cbc1a81d9832904f5f0c8f7beab6c37c23d",
       "kind": "spacecraft-photo",
-      "source": "https://images-assets.nasa.gov/image/iss074e0000129/iss074e0000129~small.jpg",
-      "credit": "NASA / JPL-Caltech",
-      "creditUrl": "https://images.nasa.gov/details/iss074e0000129",
-      "title": "The Soyuz MS-27 spacecraft backs ways from the International Space Station",
-      "nasaId": "iss074e0000129"
+      "source": "https://images-assets.nasa.gov/image/international-space-station-mockup-training_52233924879_o/international-space-station-mockup-training_52233924879_o~small.jpg",
+      "credit": "NASA",
+      "creditUrl": "https://images.nasa.gov/details/international-space-station-mockup-training_52233924879_o",
+      "title": "International Space Station mockup training",
+      "nasaId": "international-space-station-mockup-training_52233924879_o"
     },
     "Izar": {
       "path": "assets/reference/Izar.jpg",
@@ -3463,7 +3463,7 @@
       "sha256": "9310f7ed0373e19002c34f81da534706dedb3bc3e43761cc2d4a89d3a22e545a",
       "kind": "spacecraft-photo",
       "source": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002069/GSFC_20171208_Archive_e002069~small.jpg",
-      "credit": "NASA / JPL-Caltech",
+      "credit": "NASA / SDO / GSFC",
       "creditUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002069",
       "title": "SDO:AIA Full-Disk View of Launching Filament",
       "nasaId": "GSFC_20171208_Archive_e002069"
