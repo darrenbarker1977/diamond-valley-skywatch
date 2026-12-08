@@ -11,7 +11,7 @@ except (FileNotFoundError,ValueError):previous={}
 def cached(obj):
     item=previous.get('photos',{}).get(obj['id']);path=ROOT/('assets/reference/'+obj['id']+'.jpg')
     if not item or not path.is_file():return None
-    if obj['id']=='ISS' and previous.get('libraryRevision')!=3:return None
+    if obj['id']=='ISS' and previous.get('libraryRevision')!=4:return None
     if obj['id'] in ('Sun','Saturn') and previous.get('libraryRevision',0)<2:return None
     if hashlib.sha256(path.read_bytes()).hexdigest()!=item.get('sha256'):return None
     item=dict(item)
@@ -55,7 +55,7 @@ def planet(obj):
     if saved:return saved
     queries=[{'nasa_id':nasa,'media_type':'image'}]
     if key=='Sun':queries=[{'q':'Sun full disk SDO','media_type':'image','page_size':100}]
-    if key=='ISS':queries=[{'q':q,'media_type':'image','page_size':100} for q in ['International Space Station from Soyuz','International Space Station from Space Shuttle','International Space Station']]
+    if key=='ISS':queries=[{'nasa_id':image,'media_type':'image'} for image in ['iss056e201248','s132e012208']]
     if key=='Venus':queries=[{'q':'Venus Mariner 10','media_type':'image','page_size':100}]
     rejected=[]
     for query in queries:
@@ -64,7 +64,7 @@ def planet(obj):
         for found in items:
             info=found.get('data',[{}])[0];title=info.get('title','');description=info.get('description','');text=title+' '+description
             if key=='ISS':
-                if not re.match(r'^(?:the )?international space station',title,re.I) or re.search(r'crew|astronaut|experiment|module|spacewalk',title,re.I):continue
+                if not re.match(r'^(?:the )?international space station',title,re.I) or re.search(r'crew|astronaut|experiment|module|spacewalk|mockup|training|model',title,re.I):continue
             elif key.lower() not in text.lower() and not(key=='Sun' and 'solar' in text.lower()):continue
             if re.search(r'artist.s (?:concept|impression|illustration)|computer.simulated|computer.generated|illustration of|rendering of',text,re.I):
                 rejected.append(title);continue
@@ -102,5 +102,5 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
 assert set(photos)==({o['id'] for o in catalogue}|{'ISS'})
 ordered={key:photos[key] for key in sorted(photos)}
 (ROOT/'prototype/object-photos-data.js').write_text('// Real reference photographs; provenance: ../docs/reference-photos.json\nexport const objectPhotos='+json.dumps(ordered,ensure_ascii=False,separators=(',',':'))+';\n')
-(ROOT/'docs/reference-photos.json').write_text(json.dumps({'format':'barker-reference-photos','libraryRevision':3,'count':len(ordered),'totalBytes':sum(p['bytes'] for p in ordered.values()),'photos':ordered},ensure_ascii=False,indent=2)+'\n')
+(ROOT/'docs/reference-photos.json').write_text(json.dumps({'format':'barker-reference-photos','libraryRevision':4,'count':len(ordered),'totalBytes':sum(p['bytes'] for p in ordered.values()),'photos':ordered},ensure_ascii=False,indent=2)+'\n')
 print('Complete:',len(ordered),'photos;',sum(p['bytes'] for p in ordered.values()),'bytes',flush=True)
