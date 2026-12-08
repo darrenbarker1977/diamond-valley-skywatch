@@ -11,8 +11,12 @@ except (FileNotFoundError,ValueError):previous={}
 def cached(obj):
     item=previous.get('photos',{}).get(obj['id']);path=ROOT/('assets/reference/'+obj['id']+'.jpg')
     if not item or not path.is_file():return None
-    if obj['id'] in ('Sun','Saturn','ISS') and previous.get('libraryRevision')!=2:return None
+    if obj['id']=='ISS' and previous.get('libraryRevision')!=3:return None
+    if obj['id'] in ('Sun','Saturn') and previous.get('libraryRevision',0)<2:return None
     if hashlib.sha256(path.read_bytes()).hexdigest()!=item.get('sha256'):return None
+    item=dict(item)
+    if obj['id']=='Sun':item['credit']='NASA / SDO / GSFC'
+    if obj['id']=='ISS':item['credit']='NASA'
     return obj['id'],item
 def fetch(url):
     for attempt in range(4):
@@ -51,7 +55,7 @@ def planet(obj):
     if saved:return saved
     queries=[{'nasa_id':nasa,'media_type':'image'}]
     if key=='Sun':queries=[{'q':'Sun full disk SDO','media_type':'image','page_size':100}]
-    if key=='ISS':queries=[{'q':'International Space Station from Soyuz','media_type':'image','page_size':100}]
+    if key=='ISS':queries=[{'q':q,'media_type':'image','page_size':100} for q in ['International Space Station from Soyuz','International Space Station from Space Shuttle','International Space Station']]
     if key=='Venus':queries=[{'q':'Venus Mariner 10','media_type':'image','page_size':100}]
     rejected=[]
     for query in queries:
@@ -60,7 +64,7 @@ def planet(obj):
         for found in items:
             info=found.get('data',[{}])[0];title=info.get('title','');description=info.get('description','');text=title+' '+description
             if key=='ISS':
-                if 'international space station' not in title.lower() or 'crew' in title.lower():continue
+                if not re.match(r'^(?:the )?international space station',title,re.I) or re.search(r'crew|astronaut|experiment|module|spacewalk',title,re.I):continue
             elif key.lower() not in text.lower() and not(key=='Sun' and 'solar' in text.lower()):continue
             if re.search(r'artist.s (?:concept|impression|illustration)|computer.simulated|computer.generated|illustration of|rendering of',text,re.I):
                 rejected.append(title);continue
@@ -68,7 +72,7 @@ def planet(obj):
             if not nasa:continue
             url=f'https://images-assets.nasa.gov/image/{urllib.parse.quote(nasa)}/{urllib.parse.quote(nasa)}~small.jpg'
             print(json.dumps({'object':key,'nasa_id':nasa,'title':title}),flush=True)
-            try:return write(obj,fetch(url),kind='spacecraft-photo',source=url,credit='NASA / JPL-Caltech'+(' / ESA' if 'ESA' in description else ''),creditUrl='https://images.nasa.gov/details/'+urllib.parse.quote(nasa),title=title,nasaId=nasa)
+            try:return write(obj,fetch(url),kind='spacecraft-photo',source=url,credit='NASA' if key=='ISS' else 'NASA / SDO / GSFC' if key=='Sun' else 'NASA / JPL-Caltech',creditUrl='https://images.nasa.gov/details/'+urllib.parse.quote(nasa),title=title,nasaId=nasa)
             except Exception as error:rejected.append(title+': '+str(error))
     raise ValueError('No photographic source for '+key+': '+str(rejected))
 
@@ -98,5 +102,5 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
 assert set(photos)==({o['id'] for o in catalogue}|{'ISS'})
 ordered={key:photos[key] for key in sorted(photos)}
 (ROOT/'prototype/object-photos-data.js').write_text('// Real reference photographs; provenance: ../docs/reference-photos.json\nexport const objectPhotos='+json.dumps(ordered,ensure_ascii=False,separators=(',',':'))+';\n')
-(ROOT/'docs/reference-photos.json').write_text(json.dumps({'format':'barker-reference-photos','libraryRevision':2,'count':len(ordered),'totalBytes':sum(p['bytes'] for p in ordered.values()),'photos':ordered},ensure_ascii=False,indent=2)+'\n')
+(ROOT/'docs/reference-photos.json').write_text(json.dumps({'format':'barker-reference-photos','libraryRevision':3,'count':len(ordered),'totalBytes':sum(p['bytes'] for p in ordered.values()),'photos':ordered},ensure_ascii=False,indent=2)+'\n')
 print('Complete:',len(ordered),'photos;',sum(p['bytes'] for p in ordered.values()),'bytes',flush=True)
