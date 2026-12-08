@@ -1,0 +1,76 @@
+"""Build a real photographic reference library. No generated/eyepiece imagery."""
+import concurrent.futures, hashlib, json, pathlib, re, struct, subprocess, time, urllib.parse, urllib.request
+
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+OUT=ROOT/'assets/reference'
+NASA={'Sun':'PIA03149','Moon':'PIA00405','Mercury':'PIA15162','Venus':'PIA00271','Mars':'PIA00407','Jupiter':'PIA22946','Saturn':'PIA17172','Uranus':'PIA18182','Neptune':'PIA01492'}
+catalogue=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import {catalogue} from './prototype/catalogue.js';process.stdout.write(JSON.stringify(catalogue));"],cwd=ROOT,text=True))
+OUT.mkdir(parents=True,exist_ok=True)
+def fetch(url):
+    for attempt in range(4):
+        try:
+            req=urllib.request.Request(url,headers={'User-Agent':'BarkerAfterDark/1.0 (educational astronomical reference library)'})
+            with urllib.request.urlopen(req,timeout=40) as response:
+                data=response.read(4*1024*1024+1)
+                if len(data)>4*1024*1024: raise ValueError('Response exceeds 4 MB')
+                return data
+        except Exception:
+            if attempt==3: raise
+            time.sleep(2**attempt)
+def dimensions(data):
+    if not data.startswith(b'\xff\xd8') or len(data)<1000: raise ValueError('Not a photographic JPEG')
+    p=2
+    while p<len(data):
+        if data[p]!=255: p+=1;continue
+        while p<len(data) and data[p]==255:p+=1
+        marker=data[p];p+=1
+        if marker in (1,216,217) or 208<=marker<=215:continue
+        length=int.from_bytes(data[p:p+2],'big')
+        if marker in (192,193,194,195,197,198,199,201,202,203,205,206,207):
+            height,width=struct.unpack('>HH',data[p+3:p+7]);return width,height
+        if length<2:break
+        p+=length
+    raise ValueError('JPEG dimensions missing')
+def write(obj,data,**metadata):
+    width,height=dimensions(data)
+    if min(width,height)<96 or max(width,height)>4096:raise ValueError('Unexpected photo dimensions')
+    key=obj['id'];assert re.fullmatch(r'[A-Za-z0-9_-]+',key)
+    path='assets/reference/'+key+'.jpg';(ROOT/path).write_bytes(data)
+    return key,dict(path=path,width=width,height=height,bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),**metadata)
+def planet(obj):
+    key=obj['id'];nasa=NASA[key]
+    query='https://images-api.nasa.gov/search?'+urllib.parse.urlencode({'nasa_id':nasa,'media_type':'image'})
+    items=json.loads(fetch(query))['collection']['items']
+    found=next((i for i in items if i.get('data',[{}])[0].get('nasa_id')==nasa),None)
+    if not found:raise ValueError('NASA image not found: '+nasa)
+    info=found['data'][0];title=info.get('title','');description=info.get('description','')
+    if key.lower() not in (title+' '+description).lower() and not(key=='Sun' and 'solar' in (title+' '+description).lower()):raise ValueError('Wrong body in NASA metadata: '+key+' / '+title)
+    if re.search(r'artist.s (?:concept|impression|illustration)|computer.simulated|computer.generated|illustration of|rendering of',title+' '+description,re.I):raise ValueError('Non-photographic NASA image: '+key+' / '+title)
+    url=f'https://images-assets.nasa.gov/image/{nasa}/{nasa}~small.jpg'
+    print(json.dumps({'object':key,'nasa_id':nasa,'title':title}),flush=True)
+    return write(obj,fetch(url),kind='spacecraft-photo',source=url,credit='NASA / JPL-Caltech'+(' / ESA' if 'ESA' in description else ''),creditUrl='https://images.nasa.gov/details/'+nasa,title=title,nasaId=nasa)
+def survey(obj):
+    key=obj['id'];size=obj.get('sizeArcmin',0)
+    fov=min(14,max(.08 if obj['type']=='Double star' else .18,(size or (6 if obj['type']=='Double star' else 12))/60*1.6))
+    if key=='NGC869':fov=1.6
+    params={'hips':'CDS/P/DSS2/color','width':384,'height':384,'fov':round(fov,5),'projection':'TAN','coordsys':'icrs','ra':round(obj['ra']*15,7),'dec':obj['dec'],'format':'jpg'}
+    failure=None
+    for host in ['alasky.cds.unistra.fr','alaskybis.cds.unistra.fr']:
+        url='https://'+host+'/hips-image-services/hips2fits?'+urllib.parse.urlencode(params)
+        try:
+            return write(obj,fetch(url),kind='survey-photo',source=url,credit='DSS2 / STScI-AURA / CDS',creditUrl='https://archive.stsci.edu/dss/acknowledging.html',title=obj['name']+' photographic sky-survey reference',raDeg=params['ra'],decDeg=params['dec'],fieldDegrees=params['fov'])
+        except Exception as error:failure=error
+    raise RuntimeError(key+': '+str(failure))
+photos={}
+for obj in catalogue:
+    if obj.get('body'):
+        key,photo=planet(obj);photos[key]=photo
+with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+    futures={pool.submit(survey,obj):obj['id'] for obj in catalogue if not obj.get('body')}
+    for future in concurrent.futures.as_completed(futures):
+        key,photo=future.result();photos[key]=photo;print(f'{len(photos)}/{len(catalogue)} {key} {photo["bytes"]} bytes',flush=True)
+assert set(photos)=={o['id'] for o in catalogue}
+ordered={key:photos[key] for key in sorted(photos)}
+(ROOT/'prototype/object-photos-data.js').write_text('// Real reference photographs; provenance: ../docs/reference-photos.json\nexport const objectPhotos='+json.dumps(ordered,ensure_ascii=False,separators=(',',':'))+';\n')
+(ROOT/'docs/reference-photos.json').write_text(json.dumps({'format':'barker-reference-photos','count':len(ordered),'totalBytes':sum(p['bytes'] for p in ordered.values()),'photos':ordered},ensure_ascii=False,indent=2)+'\n')
+print('Complete:',len(ordered),'photos;',sum(p['bytes'] for p in ordered.values()),'bytes',flush=True)
