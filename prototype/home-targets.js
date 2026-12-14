@@ -28,7 +28,7 @@ export function createHomeTargets({A,site,getSnapshot=()=>null,getKit,onTarget,o
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./home-targets.css?v=home-targets-1',import.meta.url).href;document.head.append(css);
  const $=id=>document.getElementById(id),list=$('home-target-list');let signature='';
  $('home-target-browse').addEventListener('click',onBrowse);
- function place(){const bar=$('home-tonight'),promoted=bar?.dataset.state==='green';card.dataset.promoted=String(promoted);const anchor=promoted?bar:$('home-sky-slot');if(anchor.nextElementSibling!==card)anchor.after(card);}
+ function place(){const bar=$('home-tonight'),promoted=bar?.dataset.state==='green';card.dataset.promoted=String(promoted);const anchor=promoted?($('home-meteor-feature')||bar):$('home-sky-slot');if(anchor.nextElementSibling!==card)anchor.after(card);}
  const forecast=$('home-tonight');if(forecast)new MutationObserver(place).observe(forecast,{attributes:true,attributeFilter:['data-state']});place();
  function refresh(force=false){
   place();if(force)signature='';if(home.hidden||document.hidden||!card.open)return;
@@ -40,11 +40,11 @@ export function createHomeTargets({A,site,getSnapshot=()=>null,getKit,onTarget,o
    if(list.dataset.ids!==ids){list.replaceChildren(...model.targets.map(item=>{
     const button=document.createElement('button');button.type='button';button.className='home-target-card';button.dataset.object=item.object.id;
     const image=objectPhoto(item.object,{decorative:true,className:'home-target-thumb'});
-    const text=document.createElement('span');text.className='home-target-copy';const title=document.createElement('strong');title.textContent=item.object.name;const clock=document.createElement('time');clock.className='home-target-time';const lens=document.createElement('small');lens.className='home-target-lens';text.append(title,clock,lens);button.append(image,text);button.addEventListener('click',()=>onTarget(item.object.id));return button;
+    const text=document.createElement('span');text.className='home-target-copy';const title=document.createElement('strong');title.textContent=item.object.name;const clock=document.createElement('time');clock.className='home-target-time';const lens=document.createElement('small');lens.className='home-target-lens';text.append(title,clock,lens);button.append(image,text);button.addEventListener('click',()=>onTarget(item.object.id,{at:new Date(button.dataset.viewingTime)}));return button;
    }));list.dataset.ids=ids;}
    model.targets.forEach((item,i)=>{const button=list.children[i],clock=button.querySelector('time'),lens=button.querySelector('.home-target-lens'),plan=viewingPlan(item.object,kit,item.alt),choice=(plan.steps[1]||plan.steps[0])?.choice;
     button.dataset.viewingTime=item.date.toISOString();clock.dateTime=item.date.toISOString();clock.textContent='Best around '+shortClock(item.date,model.zone);lens.textContent=choice?`${choice.kind==='zoom'?'Zoom ':''}${choice.mm} mm${choice.barlow?' + '+choice.barlow.factor+'×':''} · ${Math.round(choice.power)}×`:item.object.type;lens.title=choice?describe(choice):plan.note;
-    button.setAttribute('aria-label',`${item.object.name}, best around ${shortClock(item.date,model.zone)}. Open viewing guide.`);
+    button.setAttribute('aria-label',`${item.object.name}, best around ${shortClock(item.date,model.zone)}. Open sky map and viewing guide.`);
    });
    const known=model.targets.filter(item=>item.outlook.known).length,poor=model.targets.some(item=>item.outlook.known&&!item.outlook.usable),age=model.weather?Math.max(0,Math.floor((now-model.weather.stamp)/60000)):null,saved=model.weather&&(model.weather.cached||model.weather.offline||age>=30);
    $('home-target-status').textContent=!model.targets.length?'No suitable dark-sky targets in this remaining night at this location. Browse all objects to plan another time.':!model.weather||!known?'Sky-based picks · weather unavailable for these times. Check the actual sky.':(saved?'Saved forecast · '+age+' min old. ':'')+(poor?'Weather caution · these targets remain available for planning.':known<model.targets.length?'Some target times have no forecast · actual visibility unconfirmed.':'Sky and forecast estimates · actual visibility unconfirmed.');
@@ -53,5 +53,6 @@ export function createHomeTargets({A,site,getSnapshot=()=>null,getKit,onTarget,o
  card.addEventListener('toggle',()=>refresh());new MutationObserver(()=>refresh()).observe(home,{attributes:true,attributeFilter:['hidden']});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});window.addEventListener('pageshow',()=>refresh());setInterval(()=>refresh(),60000);refresh();
  return {refresh};
 }
+
 
 
