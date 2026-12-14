@@ -28,8 +28,10 @@ export function createHomeTargets({A,site,getSnapshot=()=>null,getKit,onTarget,o
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./home-targets.css?v=home-targets-1',import.meta.url).href;document.head.append(css);
  const $=id=>document.getElementById(id),list=$('home-target-list');let signature='';
  $('home-target-browse').addEventListener('click',onBrowse);
+ function place(){const bar=$('home-tonight'),promoted=bar?.dataset.state==='green';card.dataset.promoted=String(promoted);const anchor=promoted?bar:$('home-sky-slot');if(anchor.nextElementSibling!==card)anchor.after(card);}
+ const forecast=$('home-tonight');if(forecast)new MutationObserver(place).observe(forecast,{attributes:true,attributeFilter:['data-state']});place();
  function refresh(force=false){
-  if(force)signature='';if(home.hidden||document.hidden||!card.open)return;
+  place();if(force)signature='';if(home.hidden||document.hidden||!card.open)return;
   try{
    const snapshot=getSnapshot(),kit=getKit(),now=new Date(),key=JSON.stringify([site.latitude,site.longitude,site.height,site.clockTimezone,Math.floor(now.getTime()/60000),snapshot?.signature||null,kit]);if(key===signature)return;signature=key;
    const model=homeTargetModel(A,{site,now,snapshot});card.dataset.night=model.night;card.dataset.location=coordinateKey(site);
@@ -51,4 +53,5 @@ export function createHomeTargets({A,site,getSnapshot=()=>null,getKit,onTarget,o
  card.addEventListener('toggle',()=>refresh());new MutationObserver(()=>refresh()).observe(home,{attributes:true,attributeFilter:['hidden']});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});window.addEventListener('pageshow',()=>refresh());setInterval(()=>refresh(),60000);refresh();
  return {refresh};
 }
+
 

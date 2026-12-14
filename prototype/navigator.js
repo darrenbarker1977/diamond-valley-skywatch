@@ -1,4 +1,5 @@
-import {createHomeTargets} from './home-targets.js?v=photos-1';
+import {createMeteorEvents} from './meteor-events.js?v=meteors-1';
+import {createHomeTargets} from './home-targets.js?v=meteors-1';
 import {createBackup} from './backup-ui.js?v=backup-1';
 import {createHomeTonight} from './home-tonight.js?v=tonight-1';
 import {createHomeSky} from './home-sky.js?v=photos-1';
@@ -36,7 +37,7 @@ if(requestedQuery.has('mission')&&requestedQuery.has('lat')&&requestedQuery.has(
  try{let zone=requestedQuery.get('zone')||'UTC';try{new Intl.DateTimeFormat('en',{timeZone:zone});}catch{zone='UTC';}setSite({latitude:Number(requestedQuery.get('lat')),longitude:Number(requestedQuery.get('lon')),height:0,accuracy:null,source:'coordinates',label:(requestedQuery.get('name')||'Planned location').slice(0,120),clockTimezone:zone,physicalConfirmed:false});}catch{}
 }
 const $=id=>document.getElementById(id), dialog=$('navigator');
-let practice=null,sightings=null,experience=null,homeSky=null,homeTonight=null,homeTargets=null;
+let practice=null,sightings=null,experience=null,homeSky=null,homeTonight=null,homeTargets=null,meteorEvents=null;
 const skyTime=()=>practice?.context().instant||new Date();
 let exploring=true,walkthrough=null,liveWindow=null,readyCheck=null,nextTarget=null,haptics=null,finderTargets=null,currentPointing=null,contextHelp=null;
 let selected='Moon',desiredTarget='Moon',filter='all',timer,positions=new Map(),livePositions=new Map(),atlas=null,finder=null,planner=null,mission=null,locationUI=null,field=null,hops=null,lastDetail='',calculationTime=new Date();
@@ -56,7 +57,7 @@ planner=createPlanner({getZone:()=>mission?.snapshot?.zone||site.clockTimezone,o
  if(planner.planning)practice?.stop();
  if(planner.planning)pointing.suspend('Planned sky only. Return to Now and repeat alignment before using direction arrows.');
  if(mission?.active||planner.planning)mission?.activate();
- if(dialog.open)update();field?.refresh();readyCheck?.refresh();sightings?.refresh();
+ if(dialog.open)update();field?.refresh();meteorEvents?.refresh();readyCheck?.refresh();sightings?.refresh();
 }});
 practice=createPractice({getZone:()=>site.clockTimezone,sunAltitude:time=>position(A,catalogue.find(o=>o.id==='Sun'),time).alt,onChange:()=>{if(practice.active)setPointingMode('handheld');pointing.suspend('Sky time changed. Practice alignment is cleared; repeat setup for this clock.');haptics.reset();if(practice.active)planner.now();if(dialog.open)update();},onSetup:()=>openWalkthrough('sensors')});
 mission=createNightMission({A,site,getContext:()=>planner.context(),getKit:()=>equipment.current(),ensureForecast:()=>navigation.ensureForecast(),onLive:id=>{
@@ -64,7 +65,7 @@ mission=createNightMission({A,site,getContext:()=>planner.context(),getKit:()=>e
 },onPreview:(id,time)=>{
  const zone=planner.zone,p=localParts(time,zone);planner.plan(nightDate(time,zone),p.hour*60+p.minute+(p.hour<6?1440:0));selected=desiredTarget=id;update();navigation.section('objects');$('atlas-card').open=true;atlas.centerTarget();$('selected-panel').open=true;
 },onWeather:()=>{
- if(mission?.snapshot?.zone)site.clockTimezone=mission.snapshot.zone;homeTargets?.refresh();locationUI?.display();planner.refresh();field?.refresh();readyCheck?.refresh();if(dialog.open)update();
+ if(mission?.snapshot?.zone)site.clockTimezone=mission.snapshot.zone;homeTargets?.refresh();meteorEvents?.refresh();locationUI?.display();planner.refresh();field?.refresh();readyCheck?.refresh();if(dialog.open)update();
 }});
 field=createFieldTools({A,site,getContext:()=>planner.context(),getSnapshot:()=>mission.snapshot,ensureWeather:()=>navigation.ensureForecast()});
 const degrees=n=>`${n.toFixed(1)}°`;
@@ -100,6 +101,7 @@ function render(){
   for(const button of list.children){const p=positions.get(button.dataset.id);button.setAttribute('aria-pressed',String(button.dataset.id===selected));button.lastChild.textContent=p.alt>0?`${degrees(p.alt)} up`:'Below horizon';}
   list.scrollTop=previous;
   if(!objects.length){$('count').textContent='No matching objects. Try a name or a Messier / NGC number.';}
+  const eventCount=meteorEvents?.search($('search').value)||0;if(!objects.length&&eventCount)$('count').textContent='Meteor shower matches are shown above. No catalogue objects match this search.';
   $('library-count').textContent=objects.length+' objects';
   $('selected-summary').textContent=catalogue.find(o=>o.id===selected).name+' · viewing guide';
   const o=catalogue.find(o=>o.id===selected),p=positions.get(selected),story=objectStory(o);
@@ -144,9 +146,9 @@ const navigation=createNavigation({dialog,launch:$('launch'),stopCamera:()=>poin
  if(name==='pointing')$('pointing-destination').textContent='Your destination: '+catalogue.find(o=>o.id===desiredTarget).name+'. Align on one known bright object, then return here to find your destination.';
  if(name==='finder'&&selected!==desiredTarget){selected=desiredTarget;if(positions.size)render();}
  if(name==='finder'){if(currentPointing?.alignment?.calibrated){haptics?.start();atlas?.follow();}else atlas?.centerTarget();}
- if(name==='mission')mission.activate();if(name==='field')field.activate();else field.deactivate();
+ if(name==='mission')mission.activate();if(name==='field'){field.activate();meteorEvents?.refresh();}else field.deactivate();
 }});
-locationUI=createLocation(()=>{practice.stop();pointing.suspend('Observing location changed. Repeat alignment at this location.');atlas.locationChanged();homeSky?.refresh(true);homeTonight?.locationChanged();homeTargets?.refresh(true);navigation.locationChanged();mission.locationChanged();field.locationChanged();planner.refresh();readyCheck?.refresh();nextTarget?.refresh();sightings?.refresh();haptics?.reset();if(dialog.open)update();});
+locationUI=createLocation(()=>{practice.stop();pointing.suspend('Observing location changed. Repeat alignment at this location.');atlas.locationChanged();homeSky?.refresh(true);homeTonight?.locationChanged();homeTargets?.refresh(true);meteorEvents?.refresh();navigation.locationChanged();mission.locationChanged();field.locationChanged();planner.refresh();readyCheck?.refresh();nextTarget?.refresh();sightings?.refresh();haptics?.reset();if(dialog.open)update();});
 
 function revealReadyControl(id){
  const control=$(id);if(!control||control.hidden)return;
@@ -298,6 +300,8 @@ homeSky=createHomeSky({A,site,catalogue,compass:liveCompass,getPointing:()=>curr
 homeTonight=createHomeTonight({site,ensureForecast:()=>navigation.ensureForecast(),onForecast:()=>{$('nav-to-forecast').click();$('forecast-frame').contentWindow?.postMessage({type:'dvsky-weather-tonight'},location.origin);}});
 homeTargets=createHomeTargets({A,site,getSnapshot:()=>mission?.snapshot,getKit:()=>equipment.current(),onTarget:id=>{navigation.batch(()=>{exploring=true;planner.now();navigation.open('objects');chooseObject(id);$('selected-panel').open=true;revealReadyControl('selected-summary');});},onBrowse:()=>{navigation.batch(()=>{exploring=true;planner.now();navigation.open('objects');$('object-library').open=true;revealReadyControl('search');});}});
 
+meteorEvents=createMeteorEvents({A,site,getSnapshot:()=>mission?.snapshot,getContext:()=>planner.context(),onOpen:()=>navigation.open('field'),onWeather:()=>{document.querySelector('#app-header [data-app-view=forecast]').click();},onLocation:()=>openAppLocation(),onPlan:date=>{planner.plan(date,22*60);meteorEvents.refresh();}});
+
 window.addEventListener('keydown',event=>{if(event.key==='Escape'&&dialog.open){event.preventDefault();dialog.close();}});
 function openTarget(id){
  navigation.batch(()=>{
@@ -334,5 +338,6 @@ if(['walkthrough','objects','finder','pointing','equipment','mission','field'].i
 
 const personalBackup=createBackup({catalogue,openHome:()=>document.querySelector('#app-header [data-app-view=home]').click(),onRestored:()=>{practice.stop();pointing.suspend('Backup restored. Confirm this location and align again on this phone.');}});
 if(requestedQuery.has('backup'))personalBackup?.open();
+
 
 
