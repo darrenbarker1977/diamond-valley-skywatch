@@ -300,7 +300,7 @@ homeSky=createHomeSky({A,site,catalogue,compass:liveCompass,getPointing:()=>curr
 homeTonight=createHomeTonight({site,ensureForecast:()=>navigation.ensureForecast(),onForecast:()=>{$('nav-to-forecast').click();$('forecast-frame').contentWindow?.postMessage({type:'dvsky-weather-tonight'},location.origin);}});
 homeTargets=createHomeTargets({A,site,getSnapshot:()=>mission?.snapshot,getKit:()=>equipment.current(),onTarget:id=>{navigation.batch(()=>{exploring=true;planner.now();navigation.open('objects');chooseObject(id);$('selected-panel').open=true;revealReadyControl('selected-summary');});},onBrowse:()=>{navigation.batch(()=>{exploring=true;planner.now();navigation.open('objects');$('object-library').open=true;revealReadyControl('search');});}});
 
-meteorEvents=createMeteorEvents({A,site,getSnapshot:()=>mission?.snapshot,getContext:()=>planner.context(),onOpen:()=>navigation.open('field'),onWeather:()=>{document.querySelector('#app-header [data-app-view=forecast]').click();},onLocation:()=>openAppLocation(),onPlan:date=>{planner.plan(date,22*60);meteorEvents.refresh();}});
+meteorEvents=createMeteorEvents({A,site,getSnapshot:()=>mission?.snapshot,getContext:()=>planner.context(),onOpen:({live=false}={})=>{if(live)planner.now();navigation.open('field');},onWeather:()=>{document.querySelector('#app-header [data-app-view=forecast]').click();},onLocation:()=>openAppLocation('place'),onPlan:date=>{planner.plan(date,22*60);meteorEvents.refresh();}});
 
 window.addEventListener('keydown',event=>{if(event.key==='Escape'&&dialog.open){event.preventDefault();dialog.close();}});
 function openTarget(id){
