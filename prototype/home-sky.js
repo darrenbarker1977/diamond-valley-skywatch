@@ -1,18 +1,18 @@
 import {objectPhoto} from './object-cards.js?v=photos-1';
-import {createSkyAtlas} from './sky-atlas.js?v=atlas-1';
+import {createSkyAtlas} from './sky-atlas.js?v=meteor-map-1';
 import {positionFor} from './sky-position.js?v=catalogue-1';
 import {localParts} from './observing-time.js?v=abt-1';
 
 // Home is always a real-time sky preview. It never manufactures an alignment
 // or passes uncalibrated compass readings into the telescope-guidance engine.
-export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onSetup}){
+export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onSetup,onMeteor=()=>{}}){
  const $=id=>document.getElementById(id),home=$('home-view'),slot=$('home-sky-slot');
  const card=$('atlas-card').cloneNode(true),ids=new Set([card,...card.querySelectorAll('[id]')].map(el=>el.id).filter(Boolean));
  for(const el of [card,...card.querySelectorAll('*')]){
   if(el.id)el.id='home-'+el.id;
   for(const attr of ['aria-labelledby','aria-describedby','aria-controls','for'])if(el.hasAttribute(attr))el.setAttribute(attr,el.getAttribute(attr).split(' ').map(id=>ids.has(id)?'home-'+id:id).join(' '));
  }
- card.classList.add('home-live-sky');card.open=true;card.querySelector(':scope>summary').addEventListener('click',e=>e.preventDefault());
+ card.querySelector('.atlas-event-hint')?.remove();card.classList.add('home-live-sky');card.open=true;card.querySelector(':scope>summary').addEventListener('click',e=>e.preventDefault());
  card.querySelector('.dv-nav-location').className='home-observer-location';
  card.querySelector('.atlas-kicker').textContent='BARKER AFTER DARK · YOUR WINDOW TO THE UNIVERSE';
  const title=card.querySelector('#home-atlas-title'),h1=document.createElement('h1');h1.id=title.id;h1.textContent='Your sky. In motion.';title.replaceWith(h1);
@@ -49,7 +49,7 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  const oldActions=home.querySelector('.dv-app-cards');for(const button of [home.querySelector('.home-find-target'),...oldActions.querySelectorAll('button'),home.querySelector('.home-mission')])if(button&&!dock.contains(button))dock.append(button);
  oldActions.replaceWith(dock);home.querySelector('.experience-picker').after(dock);
  let positions=new Map(),selected='Moon',following=compass.phone,reading=compass.snapshot,lastSite='',updating=false,pointingStamp=-Infinity;
- const sky=createSkyAtlas({A,site,catalogue,prefix:'home-',phonePreview:true,onPreviewToggle:enabled=>{following=enabled;if(enabled)compass.enable();paint();},onSelect:id=>{selected=id;target.hidden=false;renderTarget();refresh(true);}});
+ const sky=createSkyAtlas({A,site,catalogue,prefix:'home-',phonePreview:true,onEventSelect:onMeteor,onPreviewToggle:enabled=>{following=enabled;if(enabled)compass.enable();paint();},onSelect:id=>{selected=id;target.hidden=false;renderTarget();refresh(true);}});
  const visible=()=>!document.hidden&&!home.hidden;
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
  function renderTarget(){const o=catalogue.find(o=>o.id===selected),p=positions.get(selected);if(!o||!p)return;if(targetPhotoId!==o.id){const photo=objectPhoto(o,{decorative:true});targetPhoto.replaceChildren(photo);targetPhotoId=o.id;}targetName.textContent=o.name;targetPlace.textContent=p.alt>0?`${Math.round(p.alt)}° up · calculated for ${site.label}`:'Below the selected location’s horizon';}
@@ -82,10 +82,11 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  const unsubscribe=compass.subscribe(state=>{reading=state;paint();});
  manual.addEventListener('click',()=>{following=false;paint();sky.refresh();});
  $('home-atlas-align').addEventListener('click',onSetup);targetButton.addEventListener('click',()=>onTarget(selected));
- $('home-atlas-center').addEventListener('click',()=>{following=false;sky.centerTarget();paint();});
+ $('home-atlas-center').addEventListener('click',()=>{following=false;target.hidden=false;renderTarget();sky.centerTarget();paint();});
  new MutationObserver(()=>{if(visible()){card.open=true;refresh(true);}else compass.reference('top');}).observe(home,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(visible())refresh(true);});window.addEventListener('pageshow',()=>refresh(true));
  setInterval(()=>refresh(),10000);refresh(true);
- return {refresh,pose(){pointingStamp=performance.now();paint();},get following(){return following;},unsubscribe};
+ return {refresh,showMeteor(id){following=false;target.hidden=true;refresh(true);sky.centerEvent(id);card.open=true;$('home-sky-canvas').scrollIntoView({block:'center'});},pose(){pointingStamp=performance.now();paint();},get following(){return following;},unsubscribe};
 }
+
 

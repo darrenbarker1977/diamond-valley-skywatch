@@ -1,6 +1,6 @@
 # Meteor showers in Barker After Dark
 
-The home screen features an annual shower when its activity season includes the real local observing night. This is independent of weather: cloud adds a caution rather than hiding an event. A locally accessible shower takes priority over one whose radiant stays too low. The main Navigator search accepts shower names, abbreviations, meteor showers and shooting stars. Beyond the forecast provides the complete searchable list, directions and planning controls. Showers remain separate from the 237 telescope objects and do not enter eyepiece recommendations, alignment or telescope pointing.
+The home screen features an annual shower when its activity season includes the real local observing night. This is independent of weather: cloud adds a caution rather than hiding an event. The feature sits above the target summary. A locally accessible shower takes priority over one whose radiant stays too low. The main Navigator search accepts shower names, abbreviations, meteor showers and shooting stars. Beyond the forecast provides the complete searchable list, directions and planning controls. Showers remain separate from the 237 telescope objects and do not enter eyepiece recommendations, alignment or telescope pointing.
 
 The list covers Quadrantids, Lyrids, Eta Aquariids, Southern Delta Aquariids, Alpha Capricornids, Perseids, Draconids, Orionids, Southern and Northern Taurids, Leonids, Geminids and Ursids. These are recurring seasons, not a live outburst feed or an exhaustive calendar of eclipses, conjunctions or comets.
 
@@ -18,6 +18,15 @@ Forecasts must match the observing coordinates and existing validity rules. Unkn
 
 ## Home placement
 
-When Forecast's validated home panel reports a fresh green light, tonight's existing six-target summary moves immediately beneath it, retaining photo thumbnails, earliest-first times and equipment recommendations. It spans the desktop width and remains collapsible. A loading, saved, maybe, unavailable or skip outlook restores the original placement below the live sky; those planning targets are retained. The meteor highlight is a separate collapsible section, so an active shower can remain visible during poor weather. Existing Barker After Dark branding, artwork, app icon, URL and personal data are unchanged.
+When Forecast's validated home panel reports a fresh green light, tonight's existing six-target summary moves beneath the forecast and any active Tonight’s Feature, retaining photo thumbnails, earliest-first times and equipment recommendations. It spans the desktop width and remains collapsible. A loading, saved, maybe, unavailable or skip outlook restores the original placement below the live sky; those planning targets are retained. The meteor highlight is a separate collapsible section, so an active shower can remain visible during poor weather. Existing Barker After Dark branding, artwork, app icon, URL and personal data are unchanged.
 
 Verification covers annual boundaries, published radiant samples, north/south location changes, dark-sky windows, polar twilight, unknown or mismatched weather, search-to-detail navigation without setup, planned versus real night, green-light placement, offline availability and night mode.
+
+
+## Linked sky maps
+
+Both the Home sky and Navigator atlas draw calculated shower radiants for the map’s local night. Rings and outward ticks are labelled radiants, not individual meteors or telescope targets. Tapping a radiant opens the corresponding event details. A selected out-of-season radiant is explicitly labelled as a reference; a below-horizon radiant is not drawn as visible. All positions use the map clock, selected coordinates and the same seasonal drift as the event tools. Map failures suppress event markers as well.
+
+Home’s Sky map button centres the current Home sky on the featured radiant, switching the map to manual preview while leaving the compass sensors available. Event details can show the current/planned radiant or preview the suggested viewing window; previews use the existing planned-time controls and never manufacture an alignment. Home remains a real-time view.
+
+Tonight’s target cards open the Navigator map centred on the selected object now. The guide and equipment recommendations remain available, and a context strip offers an explicit preview at the card’s recommended time. Below-horizon objects are identified as such instead of being presented as visible. Selecting another object clears the old time recommendation. Viewing-time previews pause physical pointing according to the existing planner rules.

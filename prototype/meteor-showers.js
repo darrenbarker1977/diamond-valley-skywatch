@@ -48,6 +48,13 @@ export function radiantCoordinates(shower,date){
  if(!a||!b||b.at-a.at>45*86400000){const nearest=values.reduce((best,p)=>Math.abs(p.at-at)<Math.abs(best.at-at)?p:best);return {ra:nearest.ra/15,dec:nearest.dec};}
  const f=(at-a.at)/(b.at-a.at),dra=((b.ra-a.ra+540)%360)-180;return {ra:((a.ra+f*dra+360)%360)/15,dec:a.dec+f*(b.dec-a.dec)};
 }
+// Map landmarks are calculated radiants, never predictions of individual meteors.
+export function meteorRadiants(A,site,date,{includeId=null}={}){
+ if(!A)throw Error('Astronomy calculations are unavailable.');
+ const zone=site.clockTimezone||'UTC',parts=localParts(date,zone);let night=nightDate(date,zone);
+ if(parts.hour>=6&&parts.hour<12&&positionFor(A,{body:'Sun'},date,site).alt<-6&&night===parts.date)night=addDays(night,-1);
+ return meteorShowers.filter(s=>inSeason(s,night)||s.id===includeId).map(shower=>({id:shower.id,name:shower.name,active:inSeason(shower,night),...positionFor(A,radiantCoordinates(shower,date),date,site)}));
+}
 const rad=Math.PI/180;
 export function angularDistance(a,b){return Math.acos(Math.max(-1,Math.min(1,Math.sin(a.alt*rad)*Math.sin(b.alt*rad)+Math.cos(a.alt*rad)*Math.cos(b.alt*rad)*Math.cos((a.az-b.az)*rad))))/rad;}
 // A suggested broad patch of open sky, not a predicted meteor or a telescope target.
@@ -69,3 +76,4 @@ export function meteorNight(A,{site,now=new Date(),snapshot=null,night=null}){
  events.sort((a,b)=>Number(b.active)-Number(a.active)||(a.active?(Number(!!b.best)-Number(!!a.best)||Number(b.nearPeak)-Number(a.nearPeak)||b.shower.priority-a.shower.priority||a.peakDistance-b.peakDistance):a.nextPeak.localeCompare(b.nextPeak)));
  return {night,zone,start,end,now,weather,events,feature:events.find(e=>e.active&&e.best)||events.find(e=>e.active)||null};
 }
+
