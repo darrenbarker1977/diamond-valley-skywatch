@@ -5,6 +5,7 @@ export {expect};
 export async function closeForecastReader(page){const dialog=page.locator('#forecast-reader');await expect(dialog).toBeVisible();await dialog.locator('#forecast-reader-close').click();await expect(dialog).not.toBeVisible();}
 
 export async function openHomePanel(page,tab='tools'){
+ if(await page.locator('#home-weather-hours').isVisible())await page.locator('#home-tonight-open').click();
  const sheet=page.locator('#home-sky-sheet');
  if(!await sheet.isVisible()){if(tab==='location')await page.locator('#home-sky-place').click();else await page.locator(`[data-home-sheet="${tab}"]`).click();}
  else await sheet.locator(`[data-sky-tab="${tab}"]`).click();
