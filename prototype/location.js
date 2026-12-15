@@ -24,11 +24,12 @@ export function createLocation(onChange){
  }
  function finish(message){pending=false;$('use-location').disabled=false;$('location-status').textContent=message;window.dispatchEvent(new Event('dvsky-location-status'));}
  function requestGPS({automaticRequest=false}={}){
-  if(pending)return;if(automaticRequest&&(!automatic||manualOverride))return;const request=++generation;lastAttempt=Date.now();manualOverride=false;
+  if(pending)return;if(automaticRequest&&(!automatic||manualOverride))return;if(automaticRequest&&navigator.onLine===false){finish('Offline: keeping your selected observing place and downloaded forecast. GPS can work without cell service; use Phone location explicitly if you want a new fix.');return;}const request=++generation;lastAttempt=Date.now();manualOverride=false;
   if(!isSecureContext||!navigator.geolocation){finish('Location access needs HTTPS and browser geolocation support. The previous location is unchanged.');return;}
   pending=true;$('use-location').disabled=true;$('location-status').textContent='Requesting a high-accuracy fix. Allow location access in your browser if asked…';
   try{navigator.geolocation.getCurrentPosition(position=>{
    if(request!==generation)return;
+   if(automaticRequest&&navigator.onLine===false){finish('Offline: kept your selected observing place. Use Phone location if you want a new GPS fix.');return;}
    try {
     const next=phoneFix(position),preservePointing=site.source==='geolocation'&&metresApart(site,next)<100;
     setSite(next);const stored=saveSite();display();onChange({preservePointing});finish(`${stored?'Saved on this browser. ': 'Browser storage unavailable; location is for this visit only. '}Precise location refreshed. Reported accuracy ±${Math.round(next.accuracy)} m. ${preservePointing?'Same observing area; existing alignment retained.':'Sky and forecast use this fix; this is not live tracking.'}`);

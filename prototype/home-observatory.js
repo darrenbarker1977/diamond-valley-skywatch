@@ -37,7 +37,7 @@ export function createHomeObservatory({navigation,site,A,catalogue,sky,onMeteor}
  $('home-map-search').addEventListener('input',search);
  $('home-sky-search').addEventListener('click',()=>{open('search');search();$('home-map-search').focus();});
  $('home-choose-place').addEventListener('click',()=>{$('home-location-panel').open=true;document.querySelector('.dv-location-search').open=true;$('place-query').focus();});
- const update=()=>{place.textContent='⌖ '+site.label+' · '+(site.source==='geolocation'?'GPS':'saved place');place.setAttribute('aria-label','Observing location: '+site.label+'. Change place');};
+ const update=()=>{place.textContent='⌖ '+site.label+' · '+(site.source==='geolocation'?'GPS':site.source==='default'?'default place':'chosen place');place.setAttribute('aria-label','Observing location: '+site.label+'. Change place');};
  new MutationObserver(update).observe($('home-active-location'),{childList:true,subtree:true});update();
  new MutationObserver(()=>{document.body.classList.toggle('dv-home-sky-mode',!home.hidden);if(home.hidden)close();}).observe(home,{attributes:true,attributeFilter:['hidden']});document.body.classList.toggle('dv-home-sky-mode',!home.hidden);
  window.addEventListener('dvsky-location-changed',()=>{if(sheet.open&&sheet.dataset.tab==='location')close();});
