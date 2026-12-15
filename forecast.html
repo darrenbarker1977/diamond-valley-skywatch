@@ -170,7 +170,7 @@ function stat(label,value,note,color=''){return `<div class="tile"><div class="t
 
 let expandedTemperatureDate=null,readingDate=null,standaloneReader=null,chillGuide=null;
 const chillReady=import('./prototype/wind-chill.js?v=chill-1').then(module=>{chillGuide=module;if(DATA.length){drawDays();publishWeather();}}).catch(()=>{});
-const readingReady=window.parent===window?import('./prototype/forecast-reader.js?v=reader-1').then(module=>standaloneReader=module.createForecastReader()).catch(()=>null):Promise.resolve(null);
+const readingReady=window.parent===window?import('./prototype/forecast-reader.js?v=cloud-hours-1').then(module=>standaloneReader=module.createForecastReader()).catch(()=>null):Promise.resolve(null);
 function temperatureHours(d){
  const hours=[],next=new Date(Date.parse(d.date+'T12:00:00Z')+86400000).toISOString().slice(0,10),h=lastWeatherData?.hourly;
  for(let hour=18;hour<=24;hour++){
@@ -179,7 +179,8 @@ function temperatureHours(d){
   const good=n=>Number.isFinite(n)&&n>=-150&&n<=80,ec=official?.granularity==='hour'&&good(official.temperature_2m),model=index>=0?h.temperature_2m?.[index]:null;
   const value=ec?official.temperature_2m:good(model)?model:null,source=ec?'Environment Canada':value!==null?(lastWeatherData?.model_source||'Open-Meteo'):'Unavailable';
   const goodWind=n=>Number.isFinite(n)&&n>=0&&n<=500,ecWind=official?.granularity==='hour'&&goodWind(official.wind_speed_10m),modelWind=index>=0?h.wind_speed_10m?.[index]:null;const windSpeed=ecWind?official.wind_speed_10m:goodWind(modelWind)?modelWind:null,windSource=ecWind?'Environment Canada':windSpeed!==null?(lastWeatherData?.model_source||'Open-Meteo'):'Unavailable';
-  hours.push({time,label,value,source,windSpeed,windSource});
+  const modelCloud=index>=0?h.cloud_cover?.[index]:null,cloudCover=Number.isFinite(modelCloud)&&modelCloud>=0&&modelCloud<=100?modelCloud:null,cloudSource=cloudCover!==null?(lastWeatherData?.model_source||'Open-Meteo'):'Unavailable';
+  hours.push({time,label,value,source,windSpeed,windSource,cloudCover,cloudSource});
  }
  return hours;
 }
@@ -298,4 +299,5 @@ officialReady.then(()=>{if(lastWeatherData)acceptWeather(lastWeatherData,lastSuc
 </script><script>
 (()=>{let enabled=true;try{enabled=localStorage.getItem('dvsky:discovery:v1')!=='reveal';}catch{}const paint=()=>document.body.classList.toggle('dv-discovery',enabled);paint();window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===window.parent&&event.data?.type==='dvsky-discovery'&&typeof event.data.enabled==='boolean'){enabled=event.data.enabled;paint();}});window.addEventListener('storage',event=>{if(event.key==='dvsky:discovery:v1'){enabled=event.newValue!=='reveal';paint();}});})();
 </script><script>document.addEventListener('click',event=>{const action=event.target.closest('[data-forecast-help]')?.dataset.forecastHelp;if(!action)return;if(action==='refresh'){document.getElementById('refresh').click();return;}if(window.parent!==window){window.parent.postMessage({type:'dvsky-open-help',action},location.origin);}else{location.href=action==='location'?'./':'./?navigator=1&section=objects';}});</script></body></html>
+
 
