@@ -44,7 +44,7 @@ export function createWalkthrough({site,isPractice=()=>false,getPose,getTarget,c
   update();focus();onStep(step);
  }
  function activate(value){
-  if(value&&!active){active=true;modeDone=modeDone||!!pose().listening||aligned();for(let i=0;i<groups.length;i++)for(const entry of originals[i]){if(entry.open!==null)entry.open=entry.node.open;$(slots[i]).append(entry.node);}$('home-location-panel').open=true;pickerSummary.textContent='Search visible destinations';step=firstNeeded();if(step===4){$('finder-target-picker').open=true;onTargets();}update();}
+  if(value&&!active){active=true;modeDone=modeDone||!!pose().listening||aligned();for(let i=0;i<groups.length;i++)for(const entry of originals[i]){if(entry.node.parentNode!==entry.marker.parentNode)entry.node.before(entry.marker);if(entry.open!==null)entry.open=entry.node.open;$(slots[i]).append(entry.node);}$('home-location-panel').open=true;pickerSummary.textContent='Search visible destinations';step=firstNeeded();if(step===4){$('finder-target-picker').open=true;onTargets();}update();}
   else if(!value&&active){if(step===3)onLeaveAlignment();active=false;for(const group of originals)for(const {node,marker,open}of group){marker.after(node);if(open!==null)node.open=open;}pickerSummary.textContent=pickerTitle;}
  }
  for(const button of document.querySelectorAll('[data-walk-go]'))button.addEventListener('click',()=>Number(button.dataset.walkGo)===5?(aligned()?onLive():go(firstNeeded())):go(Number(button.dataset.walkGo)));

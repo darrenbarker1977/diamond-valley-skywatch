@@ -12,8 +12,8 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
  const hourly=document.createElement('section');hourly.id='home-weather-hours';hourly.hidden=true;hourly.setAttribute('aria-label','Tonight hour by hour');
  hourly.innerHTML='<h2 id="home-hourly-date">Tonight, hour by hour</h2><table><caption>Cloud % · temperature & feels-like °C · wind km/h</caption><thead><tr><th scope="col">Time</th><th scope="col">Cloud</th><th scope="col">Temp</th><th scope="col">Wind</th><th scope="col">Feels</th></tr></thead><tbody id="home-hourly-rows"></tbody></table><p id="home-hourly-source"></p><p id="home-hourly-freshness"></p><button type="button" id="home-hourly-full">Full screen</button><button type="button" id="home-hourly-forecast">Five-night forecast ↗</button><button type="button" id="home-hourly-close">Close hourly</button>';
  bar.append(hourly);const toggle=bar.querySelector('#home-tonight-open');toggle.setAttribute('aria-controls',hourly.id);toggle.setAttribute('aria-expanded','false');
- function collapse(){hourly.hidden=true;toggle.setAttribute('aria-expanded','false');}
- toggle.addEventListener('click',()=>{hourly.hidden=!hourly.hidden;toggle.setAttribute('aria-expanded',String(!hourly.hidden));paint();});
+ function collapse(){hourly.hidden=true;toggle.setAttribute('aria-expanded','false');bar.querySelector('.tonight-arrow').textContent='⌄';}
+ toggle.addEventListener('click',()=>{hourly.hidden=!hourly.hidden;toggle.setAttribute('aria-expanded',String(!hourly.hidden));bar.querySelector('.tonight-arrow').textContent=hourly.hidden?'⌄':'⌃';paint();});
  hourly.querySelector('#home-hourly-close').addEventListener('click',collapse);
  hourly.querySelector('#home-hourly-forecast').addEventListener('click',()=>{collapse();onForecast();});
  hourly.querySelector('#home-hourly-full').addEventListener('click',()=>{readerOrigin='home';const date=localParts(Date.now(),site.clockTimezone||'UTC').date;reader.open({...message,place:site.label,brief:message?.tonight||{date,verdict:'PENDING',hourly:[]}},{onFullForecast:onForecast});});

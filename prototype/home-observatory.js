@@ -11,6 +11,7 @@ export function createHomeObservatory({navigation,site,A,catalogue,sky,onMeteor}
  document.body.append(sheet);let focus=null;
  const move=(selector,tab)=>{for(const el of home.querySelectorAll(selector))$('home-sheet-'+tab).append(el);};
  move('#home-meteor-feature,#home-targets','tonight');
+ move('#home-atlas-status','layers');
  for(const selector of ['.home-atlas-options','.home-atlas-follow-guide','.atlas-layers','.atlas-follow-panel','.atlas-navigation'])move(selector,'layers');
  for(const selector of ['.experience-picker','.home-tool-dock','#home-ready-slot','.field-home-link','#app-backup','#home-preferences','#active-site-caption'])move(selector,'tools');
  move('.home-sky-location,#home-location-panel','location');
