@@ -24,6 +24,8 @@ export class CompassSession {
  }
  handle(event){
   if(!this.active)return;
+  // Chrome can emit both streams. Relative yaw must neither replace nor erase a valid absolute reading.
+  if(event.absolute!==true&&!Number.isFinite(event.webkitCompassHeading)){if(!this.history.length){this.status='waiting';this.message='Waiting for absolute north. Relative motion alone cannot identify the sky.';this.notify();}return;}
   let axes;try{axes=eventAxes(event);}catch{this.history=[];if(!this.history.length){this.status='waiting';this.message='Waiting for complete absolute-north readings; relative motion alone cannot identify the sky.';this.notify();}return;}this.accept(axes);
  }
  accept(axes){

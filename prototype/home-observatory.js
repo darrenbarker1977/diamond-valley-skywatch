@@ -8,7 +8,7 @@ export function createHomeObservatory({navigation,site,A,catalogue,sky,onMeteor}
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./home-observatory.css?v=sky-open-1',import.meta.url);document.head.append(css);
  const sheet=document.createElement('dialog');sheet.id='home-sky-sheet';sheet.className='observatory-sheet';sheet.setAttribute('aria-labelledby','home-sheet-title');
  sheet.innerHTML='<header><div><small>BARKER AFTER DARK</small><h2 id="home-sheet-title">Your observatory</h2></div><button type="button" id="home-sheet-close" aria-label="Close sky tools">×</button></header><nav aria-label="Sky tools"><button type="button" data-sky-tab="tonight">Tonight</button><button type="button" data-sky-tab="layers">Layers</button><button type="button" data-sky-tab="tools">Tools</button><button type="button" data-sky-tab="location">Location</button></nav><section id="home-sheet-search" aria-label="Search this sky" hidden><label for="home-map-search">Find an object on this map</label><input id="home-map-search" type="search" placeholder="Saturn, North Star, M31, Geminids…" autocomplete="off"><p id="home-map-search-status" role="status"></p><div id="home-map-search-results"></div></section><section id="home-sheet-tonight" aria-label="Tonight’s highlights"></section><section id="home-sheet-layers" aria-label="Map layers and legend" hidden></section><section id="home-sheet-tools" aria-label="Observing tools" hidden></section><section id="home-sheet-location" aria-label="Observing location" hidden></section>';
- document.body.append(sheet);let focus=null;
+ document.body.append(sheet);let focus=null,returnFocus=true;
  const move=(selector,tab)=>{for(const el of home.querySelectorAll(selector))$('home-sheet-'+tab).append(el);};
  move('#home-meteor-feature,#home-targets','tonight');
  move('#home-atlas-status','layers');
@@ -23,9 +23,9 @@ export function createHomeObservatory({navigation,site,A,catalogue,sky,onMeteor}
  const follow=$('home-atlas-follow');follow.classList.add('home-tilt-button');stage.append(follow);
  const clock=$('home-clock');clock.classList.add('home-sky-clock');stage.append(clock);
  function tab(name){if(!['search','tonight','layers','tools','location'].includes(name))name='tonight';sheet.dataset.tab=name;for(const el of sheet.querySelectorAll('[data-sky-tab]')){const active=el.dataset.skyTab===name;el.setAttribute('aria-pressed',String(active));}for(const section of sheet.querySelectorAll(':scope>section'))section.hidden=section.id!=='home-sheet-'+name;}
- function close(){if(sheet.open)sheet.close();}
+ function close({restoreFocus=true}={}){returnFocus=restoreFocus;if(sheet.open)sheet.close();}
  function open(name='tonight'){tab(name);if(!sheet.open){focus=document.activeElement;sheet.showModal();}navigation.checkpoint();}
- sheet.querySelector('#home-sheet-close').addEventListener('click',close);sheet.addEventListener('cancel',e=>{e.preventDefault();close();});sheet.addEventListener('close',()=>focus?.isConnected&&focus.focus({preventScroll:true}));
+ sheet.querySelector('#home-sheet-close').addEventListener('click',close);sheet.addEventListener('cancel',e=>{e.preventDefault();close();});sheet.addEventListener('close',()=>{if(returnFocus&&focus?.isConnected)focus.focus({preventScroll:true});returnFocus=true;});
  document.addEventListener('click',e=>{const trigger=e.target.closest('[data-home-sheet]');if(trigger)open(trigger.dataset.homeSheet);const t=e.target.closest('[data-sky-tab]');if(t)tab(t.dataset.skyTab);},false);
  sheet.addEventListener('click',e=>{if(e.target.closest('[data-open-section],[data-app-view],#home-target-browse,.home-target-select,.meteor-map-button'))close();},true);
  function search(){const q=$('home-map-search').value.trim(),results=$('home-map-search-results');results.replaceChildren();if(!q){$('home-map-search-status').textContent='Type a name or catalogue number. Tap an object on the map to identify it. Physical telescope guidance is optional in Navigator.';return;}

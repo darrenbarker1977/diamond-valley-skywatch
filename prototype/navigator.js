@@ -198,7 +198,7 @@ readyCheck=createReadyCheck({A,site,getContext:()=>planner.context(),getSnapshot
  onTime:action=>{if(action==='reload'){location.reload();return;}if(action==='now'){planner.now();readyCheck.refresh();return;}if(!dialog.open)$('launch').click();if(action==='tonight'){planner.now();navigation.section('mission');revealReadyControl('mission-title');}else{navigation.section('objects');$('atlas-card').open=true;revealReadyControl('atlas-title');}},
  onFind:()=>startLiveGuidance({pick:true}),
  onWeather:refresh=>{$('nav-to-forecast').click();const frame=$('forecast-frame');if(refresh)frame.contentWindow?.postMessage({type:'dvsky-weather-refresh'},location.origin);},
- onAwake:action=>{if(action==='settings'){$('screen-awake-info').open=true;revealReadyControl('screen-awake-auto');}else screenAwake.set(true);}
+ onAwake:action=>{if(action==='settings'){observatory?.close({restoreFocus:false});$('screen-awake-info').open=true;revealReadyControl('screen-awake-auto');}else screenAwake.set(true);}
 });
 if(currentPointing)readyCheck.pose(currentPointing);
 function findLiveTarget(id){haptics.reset();selected=desiredTarget=id;setTransition('');startLiveGuidance();}
