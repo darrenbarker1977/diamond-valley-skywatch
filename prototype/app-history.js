@@ -1,6 +1,6 @@
 export const HISTORY_KEY='dvsky-navigation-v1';
 const sections=new Set(['walkthrough','objects','mission','finder','pointing','equipment','field']);
-const panels=new Set(['scope','camera','compass','sightings','awake','weather']);
+const panels=new Set(['scope','camera','compass','sightings','awake','weather','home-sheet']);
 export const homeRoute=()=>({view:'home',underlay:'home',section:'objects',stage:null,layers:[]});
 export function validRoute(value){
  if(!value||!['home','forecast','navigator'].includes(value.view)||!['home','forecast'].includes(value.underlay)||!sections.has(value.section)||!Array.isArray(value.layers)||value.layers.length>panels.size||new Set(value.layers).size!==value.layers.length||value.layers.some(x=>!panels.has(x)))return null;
@@ -19,3 +19,4 @@ export function createAppHistory({env=window,onRestore=()=>{}}={}){
  env.addEventListener('popstate',event=>{pending=false;const target=unpack(event.state);if(!target)return;const previous=current;current=target.route;depth=target.depth;if(deferred){const wanted=deferred;deferred=null;commit(wanted);}onRestore(current,previous);});
  return {commit,back,get current(){return {...current,layers:[...current.layers]};},get depth(){return depth;},get enabled(){return enabled;},restore(){if(!saved)return false;saved=null;if(current.layers.length)commit({...current,layers:[]},{replace:true});onRestore(current,null);return true;}};
 }
+

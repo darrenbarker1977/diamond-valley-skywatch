@@ -1,5 +1,5 @@
 import {objectPhoto} from './object-cards.js?v=photos-1';
-import {createSkyAtlas} from './sky-atlas.js?v=meteor-map-1';
+import {createSkyAtlas} from './sky-atlas.js?v=sky-open-1';
 import {positionFor} from './sky-position.js?v=catalogue-1';
 import {localParts} from './observing-time.js?v=abt-1';
 
@@ -12,7 +12,7 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
   if(el.id)el.id='home-'+el.id;
   for(const attr of ['aria-labelledby','aria-describedby','aria-controls','for'])if(el.hasAttribute(attr))el.setAttribute(attr,el.getAttribute(attr).split(' ').map(id=>ids.has(id)?'home-'+id:id).join(' '));
  }
- card.querySelector('.atlas-event-hint')?.remove();card.classList.add('home-live-sky');card.open=true;card.querySelector(':scope>summary').addEventListener('click',e=>e.preventDefault());
+ card.querySelector('.atlas-layers')?.remove();card.querySelector('.atlas-event-hint')?.remove();card.classList.add('home-live-sky');card.open=true;card.querySelector(':scope>summary').addEventListener('click',e=>e.preventDefault());
  card.querySelector('.dv-nav-location').className='home-observer-location';
  card.querySelector('.atlas-kicker').textContent='BARKER AFTER DARK · YOUR WINDOW TO THE UNIVERSE';
  const title=card.querySelector('#home-atlas-title'),h1=document.createElement('h1');h1.id=title.id;h1.textContent='Your sky. In motion.';title.replaceWith(h1);
@@ -48,24 +48,27 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  const dock=document.createElement('nav');dock.className='home-tool-dock';dock.setAttribute('aria-label','Observing tools');
  const oldActions=home.querySelector('.dv-app-cards');for(const button of [home.querySelector('.home-find-target'),...oldActions.querySelectorAll('button'),home.querySelector('.home-mission')])if(button&&!dock.contains(button))dock.append(button);
  oldActions.replaceWith(dock);home.querySelector('.experience-picker').after(dock);
- let positions=new Map(),selected='Moon',following=compass.phone,reading=compass.snapshot,lastSite='',updating=false,pointingStamp=-Infinity;
+ let positions=new Map(),selected='Moon',following=compass.phone&&compass.automatic,reading=compass.snapshot,lastSite='',updating=false,pointingStamp=-Infinity;
  const sky=createSkyAtlas({A,site,catalogue,prefix:'home-',phonePreview:true,onEventSelect:onMeteor,onPreviewToggle:enabled=>{following=enabled;if(enabled)compass.enable();paint();},onSelect:id=>{selected=id;target.hidden=false;renderTarget();refresh(true);}});
  const visible=()=>!document.hidden&&!home.hidden;
+ const motion=document.createElement('div');motion.id='home-motion-state';motion.className='home-motion-state';motion.setAttribute('role','status');card.querySelector('.atlas-stage').append(motion);
+ function resumePhone(){if(compass.phone&&compass.automatic){following=true;compass.ensure();}refresh(true);}
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
- function renderTarget(){const o=catalogue.find(o=>o.id===selected),p=positions.get(selected);if(!o||!p)return;if(targetPhotoId!==o.id){const photo=objectPhoto(o,{decorative:true});targetPhoto.replaceChildren(photo);targetPhotoId=o.id;}targetName.textContent=o.name;targetPlace.textContent=p.alt>0?`${Math.round(p.alt)}° up · calculated for ${site.label}`:'Below the selected location’s horizon';}
+ function renderTarget(){const o=catalogue.find(o=>o.id===selected),p=positions.get(selected);if(!o||!p)return;if(targetPhotoId!==o.id){const photo=objectPhoto(o,{decorative:true});targetPhoto.replaceChildren(photo);targetPhotoId=o.id;}targetName.textContent=o.name;targetPlace.textContent=o.id==='Sun'?'Sun · never aim an unfiltered telescope at it.':p.alt>0?`${Math.round(p.alt)}° up · calculated for ${site.label}`:'Below the selected location’s horizon';}
  function paint(){
   if(!visible())return;
   const pose=getPointing(),aligned=!!pose?.map?.calibrated&&!pose.practice;
-  let ready=false,current=null,kind='approximate',message='Waiting for real phone readings. Enable phone view if your browser needs a permission tap.';
+  let ready=false,current=null,axes=null,kind='approximate',message='Waiting for real phone readings. Enable phone view if your browser needs a permission tap.';
   if(aligned){ready=performance.now()-pointingStamp<1500&&pose.map.ready===true&&Number.isFinite(pose.map.current?.az)&&Number.isFinite(pose.map.current?.alt);current=ready?pose.map.current:null;kind='aligned';message=ready?`Following your aligned ${pose.mode==='mounted'?'telescope':'phone'} · phone estimates, not telescope encoders.`:'Aligned view paused · '+(pose.map.message||'waiting for fresh checked readings.')+' It resumes automatically.';}
-  else if(reading?.fresh&&reading.current&&Math.abs(reading.current.alt)<85){ready=true;current=reading.current;message=`Approximate phone view · sky for ${site.label}. Align in Navigator for telescope arrows and pulses.`;}
+  else if(reading?.fresh&&reading.current){ready=true;current=reading.current;axes=reading.axes;message=`Approximate phone view · sky for ${site.label}. Align in Navigator for telescope arrows and pulses.`;}
   else if(reading?.fresh)message='Raise the rear camera toward the sky. Near straight up or down, a north bearing is undefined.';
   else if(reading?.status==='denied'||reading?.status==='unsupported')message=reading.message;
   else if(reading?.status==='paused')message='Phone view paused. Fresh readings will be used when you return.';
   else if(!reading?.wanted)message='Phone sensors are off. Use Enable phone view, or explore manually.';
   compass.reference(following&&(!aligned||pose.mode!=='mounted')?'camera':'top');
-  sky.preview({enabled:following,ready,current,kind,message,supported:!!window.DeviceOrientationEvent&&isSecureContext});
-  set('home-atlas-live-badge',following&&ready?aligned?'● ALIGNED VIEW':'● PHONE VIEW':following?'◌ SENSOR PREVIEW':'✧ MANUAL MAP');
+  sky.preview({enabled:following,ready,current,axes,kind,message,supported:!!(window.DeviceOrientationEvent||window.AbsoluteOrientationSensor)&&isSecureContext});
+  const tracking=!following?'manual':ready?aligned?'aligned':'following':reading?.status==='denied'?'denied':reading?.status==='unsupported'?'unsupported':'waiting';motion.dataset.state=tracking;motion.textContent=tracking==='following'?(current.alt<0?'Following phone · below the horizon':current.alt>85?'Following phone · overhead sky':'Following phone · approximate'):tracking==='aligned'?'Following aligned '+(pose.mode==='mounted'?'telescope':'phone'):tracking==='manual'?'Manual view · phone tilt paused':tracking==='denied'?'Motion permission denied · tap Enable phone tilt':tracking==='unsupported'?'Motion sensors unavailable · manual map':'Waiting for fresh phone readings';
+  set('home-atlas-live-badge',following&&ready?aligned?'● ALIGNED VIEW':'● FOLLOWING PHONE':following?'◌ WAITING FOR SENSORS':'✧ MANUAL VIEW');
   manual.setAttribute('aria-pressed',String(!following));
  }
  function refresh(force=false){
@@ -74,19 +77,20 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
    locationUI();const key=site.latitude+':'+site.longitude;if(key!==lastSite){lastSite=key;sky.locationChanged();}
    const now=new Date();positions=new Map(catalogue.map(o=>[o.id,positionFor(A,o,now,site)]));sky.update(positions,selected,now,false);
    const zone=site.clockTimezone||'UTC',p=localParts(now,zone);set('home-clock',DVSkyTime.formatter('en-CA',{timeZone:zone,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(now));
-   card.querySelector('.home-observer-location').textContent=`${site.label} · ${site.latitude.toFixed(4)}°, ${site.longitude.toFixed(4)}° · ${site.physicalConfirmed?'observing site confirmed':'selected place; confirm for telescope guidance'}`;
+   document.querySelector('.home-observer-location').textContent=`${site.label} · ${site.latitude.toFixed(4)}°, ${site.longitude.toFixed(4)}° · ${site.physicalConfirmed?'observing site confirmed':'selected place; confirm for telescope guidance'}`;
    card.dataset.localDate=p.date;renderTarget();paint();
-  }catch(error){sky.fail();set('home-atlas-follow-state','Sky unavailable: '+error.message+'. Forecast and Navigator remain available.');}
+  }catch(error){canvas.dataset.error=error.message;sky.fail();set('home-atlas-follow-state','Sky unavailable: '+error.message+'. Forecast and Navigator remain available.');}
   finally{updating=false;}
  }
  const unsubscribe=compass.subscribe(state=>{reading=state;paint();});
  manual.addEventListener('click',()=>{following=false;paint();sky.refresh();});
  $('home-atlas-align').addEventListener('click',onSetup);targetButton.addEventListener('click',()=>onTarget(selected));
  $('home-atlas-center').addEventListener('click',()=>{following=false;target.hidden=false;renderTarget();sky.centerTarget();paint();});
- new MutationObserver(()=>{if(visible()){card.open=true;refresh(true);}else compass.reference('top');}).observe(home,{attributes:true,attributeFilter:['hidden']});
- document.addEventListener('visibilitychange',()=>{if(visible())refresh(true);});window.addEventListener('pageshow',()=>refresh(true));
+ new MutationObserver(()=>{if(visible()){card.open=true;resumePhone();}else compass.reference('top');}).observe(home,{attributes:true,attributeFilter:['hidden']});
+ document.addEventListener('visibilitychange',()=>{if(visible())resumePhone();});window.addEventListener('pageshow',()=>{if(visible())resumePhone();});
  setInterval(()=>refresh(),10000);refresh(true);
- return {refresh,showMeteor(id){following=false;target.hidden=true;refresh(true);sky.centerEvent(id);card.open=true;$('home-sky-canvas').scrollIntoView({block:'center'});},pose(){pointingStamp=performance.now();paint();},get following(){return following;},unsubscribe};
+ return {refresh,showMeteor(id){following=false;target.hidden=true;refresh(true);sky.centerEvent(id);card.open=true;$('home-sky-canvas').scrollIntoView({block:'center'});},pose(){pointingStamp=performance.now();paint();},select(id){if(!catalogue.some(o=>o.id===id))return;selected=id;following=false;target.hidden=false;refresh(true);sky.centerTarget();paint();},get following(){return following;},resume:resumePhone,unsubscribe};
 }
+
 
 

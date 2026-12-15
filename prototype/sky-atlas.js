@@ -1,3 +1,5 @@
+import {createAtlasLayers} from './atlas-layers.js?v=sky-open-1';
+import {sensorViewBasis,horizonPolygon,horizonLine} from './view-geometry.js?v=sky-open-1';
 import {positionFor} from './sky-position.js?v=catalogue-1';
 import {projectView,projectDome,moveCamera,wrap,starColour} from './atlas-math.js';
 import {meteorRadiants} from './meteor-showers.js?v=meteor-map-1';
@@ -6,13 +8,16 @@ export function createSkyAtlas({A,site,catalogue,onSelect,onEventSelect=()=>{},p
  let camera={az:180,alt:28,fov:85},mode='horizon',lines=true,labels=true,following=false,followStopped=false,pose=null,isPlanned=false;
  let stars=[],constellations=[],dataLoaded=false,dataFailed=false,faintStars=[],milkyWay=[],milkyPositions=[],faintPositions=[],deepLoaded=false,hopIds=[];
  let starPositions=[],linePositions=[],labelPositions=[],positions=new Map(),selected='Moon',date=null,lastEpoch=0,hits=[],width=0,height=0,frame=0,failed=false;
- let previewSignature='',previewEnabled=false,previewState={ready:false,message:'Phone preview is waiting for real sensor readings.'};
- let meteors=[],eventFocus='',targetFocused=false;
+ let previewSignature='',previewEnabled=false,previewEverReady=false,previewState={ready:false,message:'Phone preview is waiting for real sensor readings.'};
+ let meteors=[],eventFocus='',targetFocused=false,layers={grid:'off',milky:true,magnitude:6.5},boundaryData=null,boundaryPending=false,gridPositions=[],eclipticPositions=[],boundaryPositions=[],pathPositions=[];
+ let layerPanel;
  const eventHint=document.createElement('p');eventHint.id=prefix+'atlas-event-hint';eventHint.className='atlas-event-hint';eventHint.hidden=true;$('atlas-card').querySelector('.atlas-stage').after(eventHint);
  const pointers=new Map();let drag=null,pinch=0,moved=false;
  const request=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw();});};
  import('./atlas-data.js?v=atlas-1').then(data=>{stars=data.stars;constellations=data.constellations;dataLoaded=true;if(date&&A)prepare(date);request();}).catch(()=>{dataFailed=true;failed=true;canvas.removeAttribute('data-ready');request();});
  import('./deep-sky-data.js').then(data=>{faintStars=data.faintStars;milkyWay=data.milkyWay;deepLoaded=true;if(date&&A)prepare(date);request();}).catch(()=>{});
+ function loadBoundaries(){if(boundaryData||boundaryPending||!layers.boundaries)return;boundaryPending=true;fetch(new URL('./vendor/constellation-boundaries.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{if(!Array.isArray(data.features)||!data.features.length)throw Error('Invalid boundary data');boundaryData=data.features.flatMap(f=>f.geometry.coordinates);if(date)prepare(date);layerPanel.status('');request();}).catch(()=>layerPanel.status('Constellation boundaries unavailable. Other layers remain available; retry by toggling boundaries.')).finally(()=>boundaryPending=false);}
+ layerPanel=createAtlasLayers($('atlas-card'),prefix,next=>{layers=next;loadBoundaries();if(date&&dataLoaded)prepare(date);request();});
  const compass=az=>['N','NE','E','SE','S','SW','W','NW'][Math.round(wrap(az)/45)%8];
  function project(p){return mode==='dome'?projectDome(p,width,height):projectView(p,camera,width,height);}
  function visible(p,margin=8){return p&&p.x>=-margin&&p.x<=width+margin&&p.y>=-margin&&p.y<=height+margin;}
@@ -24,6 +29,12 @@ export function createSkyAtlas({A,site,catalogue,onSelect,onEventSelect=()=>{},p
    const eq=A.EquatorFromVector(A.RotateVector(rotation,v)),h=A.Horizon(now,observer,eq.ra,eq.dec);
    return {alt:h.altitude,az:wrap(h.azimuth)};
   };
+  gridPositions=[];eclipticPositions=[];boundaryPositions=[];pathPositions=[];
+  if(layers.grid==='horizon'){for(let alt=0;alt<=75;alt+=15)gridPositions.push(Array.from({length:73},(_,i)=>({alt,az:i*5})));for(let az=0;az<360;az+=30)gridPositions.push(Array.from({length:19},(_,i)=>({alt:i*5,az})));}
+  if(layers.grid==='equatorial'){for(let dec=-75;dec<=75;dec+=15)gridPositions.push(Array.from({length:73},(_,i)=>locate(i*5,dec)));for(let ra=0;ra<360;ra+=30)gridPositions.push(Array.from({length:37},(_,i)=>locate(ra,-90+i*5)));}
+  if(layers.ecliptic){const rot=A.Rotation_ECT_EQD(now);eclipticPositions=Array.from({length:181},(_,i)=>{const t=i*2*Math.PI/180,eq=A.EquatorFromVector(A.RotateVector(rot,new A.Vector(Math.cos(t),Math.sin(t),0,now))),h=A.Horizon(now,observer,eq.ra,eq.dec);return {alt:h.altitude,az:wrap(h.azimuth)};});}
+  if(layers.boundaries&&boundaryData)boundaryPositions=boundaryData.map(ring=>ring.map(p=>locate(p[0],p[1])));
+  if(layers.path){const object=catalogue.find(o=>o.id===selected);if(object)for(let i=0;i<=24;i++){const at=new Date(now.getTime()+i*30*60000);try{pathPositions.push({...positionFor(A,object,at,site),at});}catch{}}}
   starPositions=stars.map(s=>({...locate(s[0],s[1]),mag:s[2],colour:starColour(s[3])}));
   faintPositions=camera.fov<55&&mode!=='dome'?faintStars.map(s=>({...locate(s[0],s[1]),mag:s[2],colour:starColour(s[3])})):[];
   milkyPositions=milkyWay.map(ring=>ring.map(p=>locate(p[0],p[1])));
@@ -41,17 +52,24 @@ export function createSkyAtlas({A,site,catalogue,onSelect,onEventSelect=()=>{},p
   const night=document.body.classList.contains('dv-nav-night'),sun=positions.get('Sun'),daylight=sun?.alt>0;
   const gradient=ctx.createLinearGradient(0,0,0,height);gradient.addColorStop(0,night?'#090101':daylight?'#17334e':'#040914');gradient.addColorStop(1,night?'#200606':daylight?'#4a718d':'#132b42');ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
   if(!date||failed||!dataLoaded){eventHint.hidden=true;delete canvas.dataset.meteorPositions;delete canvas.dataset.meteorIds;text(failed?'Sky map unavailable — no positions substituted.':'Loading the sky…',width/2,height/2,night?'#c45e54':'#b4cce0',12);$('atlas-status').textContent=failed?'Map unavailable. Object search and Forecast remain available.':'Loading real star positions…';return;}
-  let horizon=height;
+  const skyArea=mode==='horizon'?horizonPolygon(camera,width,height):null;
+  function polygon(points){if(!points?.length)return false;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(const p of points.slice(1))ctx.lineTo(p.x,p.y);ctx.closePath();return true;}
   if(mode==='horizon'){
-   horizon=height/2+height/(2*Math.tan(camera.fov*Math.PI/360))*Math.tan(camera.alt*Math.PI/180);
-   if(horizon<height){ctx.fillStyle=night?'#110303':'#071313';ctx.fillRect(0,Math.max(0,horizon),width,height);ctx.strokeStyle=night?'#68302a':'#4d7973';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(width,horizon);ctx.stroke();}
-   for(let az=0;az<360;az+=15){const p=project({alt:0,az});if(!visible(p)||p.y<0||p.y>height-8)continue;ctx.strokeStyle=night?'#57251f':'#42615f';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y+5);ctx.stroke();if(az%45===0)text(compass(az),p.x,p.y+20,night?'#d96d5e':'#a2c8be',10);}
+   const ground=horizonPolygon(camera,width,height,{sky:false}),line=horizonLine(camera,width,height);ctx.fillStyle=night?'#110303':'#071313';if(polygon(ground))ctx.fill();
+   if(line.length===2){ctx.strokeStyle=night?'#68302a':'#4d7973';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(line[0].x,line[0].y);ctx.lineTo(line[1].x,line[1].y);ctx.stroke();}
+   for(let az=0;az<360;az+=15){const p=project({alt:0,az}),q=project({alt:-2,az});if(!visible(p)||!q)continue;ctx.strokeStyle=night?'#57251f':'#42615f';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();if(az%45===0)text(compass(az),q.x,q.y+12,night?'#d96d5e':'#a2c8be',10);}
   }else{
    ctx.strokeStyle=night?'#6b2821':'#395666';ctx.lineWidth=1;ctx.beginPath();ctx.arc(width/2,height/2,Math.min(width,height)*.42,0,Math.PI*2);ctx.stroke();
    for(const [name,az] of [['N',0],['E',90],['S',180],['W',270]]){const p=project({alt:-7,az});text(name,p.x,p.y+4,night?'#d96d5e':'#a9c8d6',11);}
   }
-  if(!daylight&&deepLoaded){ctx.save();ctx.beginPath();if(mode==='dome')ctx.arc(width/2,height/2,Math.min(width,height)*.42,0,Math.PI*2);else ctx.rect(0,0,width,Math.min(height,Math.max(0,horizon)));ctx.clip();ctx.fillStyle=night?'#7b302622':'#8e9cc817';ctx.filter='blur(5px)';
+  if(!daylight&&deepLoaded&&layers.milky){ctx.save();ctx.beginPath();if(mode==='dome')ctx.arc(width/2,height/2,Math.min(width,height)*.42,0,Math.PI*2);else if(!polygon(skyArea))ctx.rect(0,0,0,0);ctx.clip();ctx.fillStyle=night?'#7b302622':'#8e9cc817';ctx.filter='blur(5px)';
    for(const ring of milkyPositions){const points=ring.filter(p=>p.alt>=0).map(project).filter(p=>p&&p.x>-width&&p.x<width*2&&p.y>-height&&p.y<height*2);if(points.length<3)continue;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(const p of points.slice(1))ctx.lineTo(p.x,p.y);ctx.closePath();ctx.fill();}ctx.restore();}
+  function strokeTrack(points,colour,dash=[]){ctx.save();ctx.strokeStyle=colour;ctx.lineWidth=.8;ctx.setLineDash(dash);for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];if(a.alt<0||b.alt<0)continue;const p=project(a),q=project(b);if(!p||!q||Math.hypot(p.x-q.x,p.y-q.y)>Math.max(width,height)*.5||!visible(p,100)&&!visible(q,100))continue;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}ctx.restore();}
+  for(const line of gridPositions)strokeTrack(line,night?'#73382b':'#6f91ac55',[2,5]);
+  for(const line of boundaryPositions)strokeTrack(line,night?'#73382b':'#b494c188',[4,6]);
+  if(layers.ecliptic)strokeTrack(eclipticPositions,night?'#b15f43':'#d2ab65aa',[6,4]);
+  if(layers.path){strokeTrack(pathPositions,night?'#b15f43':'#f1ca7c',[4,5]);for(let i=0;i<pathPositions.length;i+=4){const p=pathPositions[i],q=p.alt>0?project(p):null;if(visible(q,0)){const label=new Intl.DateTimeFormat('en',{timeZone:site.clockTimezone||'UTC',hour:'numeric',minute:'2-digit'}).format(p.at);text(label,q.x,q.y+13,night?'#bc6655':'#dcc28d',9);}}}
+  canvas.dataset.grid=layers.grid;canvas.dataset.boundaries=String(!!layers.boundaries&&!!boundaryData);canvas.dataset.ecliptic=String(!!layers.ecliptic);canvas.dataset.magnitude=String(layers.magnitude);
   if(lines){ctx.strokeStyle=night?'#6f302a':daylight?'#718b9f66':'#4e789566';ctx.lineWidth=.8;
    for(const line of linePositions)for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i];if(a.alt<0||b.alt<0)continue;const p=project(a),q=project(b);
@@ -60,7 +78,7 @@ export function createSkyAtlas({A,site,catalogue,onSelect,onEventSelect=()=>{},p
    }
   }
   for(const star of [...(camera.fov<55&&mode!=='dome'?faintPositions:[]),...starPositions]){
-   if(star.alt<0)continue;const p=project(star);if(!visible(p))continue;
+   if(star.alt<0||star.mag>layers.magnitude)continue;const p=project(star);if(!visible(p))continue;
    const radius=Math.max(.45,2.5-star.mag*.35)*(mode==='dome'?.8:1);
    ctx.globalAlpha=daylight?.3:Math.max(.35,1-star.mag*.08);ctx.fillStyle=night?'#e28e77':star.colour;
    if(star.mag<1.4){ctx.shadowBlur=5;ctx.shadowColor=ctx.fillStyle;}
@@ -69,7 +87,7 @@ export function createSkyAtlas({A,site,catalogue,onSelect,onEventSelect=()=>{},p
   if(hopIds.length>1){ctx.strokeStyle=night?'#bc5d49':'#e2bf79';ctx.setLineDash([5,6]);ctx.lineWidth=1.5;for(let i=1;i<hopIds.length;i++){const a=positions.get(hopIds[i-1]),b=positions.get(hopIds[i]);if(!a||!b||a.alt<0||b.alt<0)continue;const p=project(a),q=project(b);if(!p||!q)continue;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}ctx.setLineDash([]);}
   if(labels&&mode!=='dome')for(const label of labelPositions){const p=project(label);if(label.alt>5&&visible(p,0))text(label.name.toUpperCase(),p.x,p.y,night?'#9d4b40':'#7897b3',9);}
   for(const object of catalogue){
-   const p=positions.get(object.id);if(!p||p.alt<0)continue;const pixel=project(p);if(!visible(pixel))continue;
+   const p=positions.get(object.id);if(!p||p.alt<0||(object.type==='Star'&&object.id!==selected&&(object.magnitude??0)>layers.magnitude))continue;const pixel=project(p);if(!visible(pixel))continue;
    const active=object.id===selected&&!eventFocus,body=!!object.body;
    hits.push({...pixel,id:object.id});
    if(object.type==='Star'&&!active&&!body){if(labels&&(object.magnitude??3)<1.4)text(object.name,pixel.x,pixel.y-10,night?'#bb6553':'#c9d8e6',10);continue;}
@@ -91,10 +109,10 @@ export function createSkyAtlas({A,site,catalogue,onSelect,onEventSelect=()=>{},p
   const focus=meteors.find(m=>m.id===eventFocus),object=catalogue.find(o=>o.id===selected),target=positions.get(selected);
   eventHint.hidden=!meteors.length&&!targetFocused;
   eventHint.textContent=focus?`${focus.name} radiant · ${focus.alt<0?'below your horizon at this map time':compass(focus.az)+' · '+Math.round(focus.alt)+'° up'}${focus.active?'':' · outside its annual season'}. Radiant = apparent origin of the trails. Watch a wide area away from it; this is not a telescope target.`:targetFocused&&object&&target?`${object.name} · ${target.alt<=0?'below your horizon; use a viewing-time preview to see its later position':compass(target.az)+' · '+Math.round(target.alt)+'° up'}${isPlanned?' · planned sky':' · current sky'}.`:'Meteor shower rings mark calculated radiants, not predicted meteors. Tap a radiant for viewing times and where to watch.';
-  $('atlas-direction').textContent=phonePreview&&previewEnabled?previewState.ready?`${previewState.kind==='aligned'?'Aligned view':'Phone preview'} · ${compass(camera.az)} · ${Math.round(camera.az)}° · ${Math.round(camera.alt)}° up`:'Waiting for phone · calculated preview':following&&!mapReady()?'Follow paused · last map view':mode==='dome'?'All sky · north at top':`${following?'Aligned view':'Map view'} · ${compass(camera.az)} · ${Math.round(camera.az)}° · ${Math.round(camera.alt)}° up`;
+  $('atlas-direction').textContent=phonePreview&&previewEnabled?previewState.ready?`${previewState.kind==='aligned'?'Aligned view':'Phone preview'} · ${Math.abs(camera.alt)>89?(camera.alt>0?'overhead · bearing undefined':'below your feet · bearing undefined'):compass(camera.az)+' · '+Math.round(camera.az)+'° · '+Math.round(camera.alt)+'° up'}`:'Waiting for phone · calculated preview':following&&!mapReady()?'Follow paused · last map view':mode==='dome'?'All sky · north at top':`${following?'Aligned view':'Map view'} · ${compass(camera.az)} · ${Math.round(camera.az)}° · ${Math.round(camera.alt)}° up`;
   $('atlas-zoom').textContent=mode==='dome'?'Whole sky':Math.round(camera.fov)+'° vertical';
   $('atlas-status').textContent=pose?.practice?'PRACTICE sky · temporary time, assumed reference':daylight?'Daylight preview · most stars are hidden to the eye':sun&&sun.alt>-12?'Twilight · brighter objects are easier to see':isPlanned?'Planned sky · drag to explore, tap an object':'Live sky · drag to explore, tap an object';
-  canvas.dataset.ready='true';canvas.dataset.starCount=String(stars.length);canvas.dataset.deepStarCount=String(faintStars.length);canvas.dataset.milkyWay=String(deepLoaded);canvas.dataset.view=mode;canvas.dataset.azimuth=String(Math.round(camera.az));canvas.dataset.altitude=String(Math.round(camera.alt));canvas.dataset.planned=String(isPlanned);canvas.dataset.epoch=date.toISOString();if(phonePreview){canvas.dataset.motion=previewEnabled?previewState.ready?previewState.kind:'waiting':'manual';$('atlas-status').textContent=daylight?'Calculated daylight sky · stars may be hidden to the eye':previewEnabled?'Real catalogue positions · phone orientation is approximate until aligned':'Manual sky preview · use the controls to explore';}
+  canvas.dataset.ready='true';canvas.dataset.starCount=String(stars.length);canvas.dataset.deepStarCount=String(faintStars.length);canvas.dataset.milkyWay=String(deepLoaded);canvas.dataset.view=mode;if(phonePreview&&previewEnabled&&Math.abs(camera.alt)>89){delete canvas.dataset.azimuth;canvas.dataset.bearingValid='false';}else{canvas.dataset.azimuth=String(Math.round(camera.az));canvas.dataset.bearingValid='true';}canvas.dataset.altitude=String(Math.round(camera.alt));canvas.dataset.planned=String(isPlanned);canvas.dataset.epoch=date.toISOString();if(phonePreview){canvas.dataset.motion=previewEnabled?previewState.ready?previewState.kind:'waiting':'manual';$('atlas-status').textContent=daylight?'Calculated daylight sky · stars may be hidden to the eye':previewEnabled?'Real catalogue positions · phone orientation is approximate until aligned':'Manual sky preview · use the controls to explore';}
  }
  function mapReady(){const p=pose?.map;return !!p?.calibrated&&p.ready===true&&Number.isFinite(p.current?.az)&&Number.isFinite(p.current?.alt);}
  function followUI(){
@@ -130,12 +148,12 @@ export function createSkyAtlas({A,site,catalogue,onSelect,onEventSelect=()=>{},p
  function follow(){if(!pose?.map?.calibrated||isPlanned||failed)return false;following=true;followStopped=false;mode='horizon';$('atlas-overview').setAttribute('aria-pressed','false');if(mapReady()){camera.az=pose.map.current.az;camera.alt=Math.min(85,Math.max(-10,pose.map.current.alt));}followUI();request();return true;}
  $('atlas-follow').addEventListener('click',()=>{if(phonePreview){onPreviewToggle(!(previewEnabled&&previewState.ready));return;}if(following){stopFollowing();request();}else follow();});
  const resize=new ResizeObserver(request);resize.observe(canvas);new MutationObserver(request).observe(document.body,{attributes:true,attributeFilter:['class']});followUI();
- return {preview(state){if(!phonePreview)return;const signature=JSON.stringify([state.enabled,state.ready,state.current,state.kind,state.message,state.supported]);if(signature===previewSignature)return;previewSignature=signature;previewState=state;previewEnabled=!!state.enabled;if(previewEnabled&&state.ready&&Number.isFinite(state.current?.az)&&Number.isFinite(state.current?.alt)){mode='horizon';camera.az=wrap(state.current.az);camera.alt=Math.min(85,Math.max(-85,state.current.alt));}followUI();request();},follow,get following(){return following;},
+ return {preview(state){if(!phonePreview)return;const signature=JSON.stringify([state.enabled,state.ready,state.current,state.axes,state.kind,state.message,state.supported]);if(signature===previewSignature)return;previewSignature=signature;previewState=state;previewEnabled=!!state.enabled;if(previewEnabled&&state.ready&&Number.isFinite(state.current?.az)&&Number.isFinite(state.current?.alt)){mode='horizon';camera.az=wrap(state.current.az);camera.alt=Math.min(90,Math.max(-90,state.current.alt));camera.basis=state.axes?sensorViewBasis(state.axes.forward,state.axes.up):null;previewEverReady=true;}else if(previewEnabled&&!previewEverReady){mode='dome';}followUI();request();},follow,get following(){return following;},
   update(nextPositions,id,now=new Date(),planned=false){
    isPlanned=planned;if(isPlanned){stopFollowing();$('atlas-follow').disabled=true;}
    const first=!date;positions=nextPositions;selected=id;date=now;failed=dataFailed;
    const target=positions.get(selected);if(first&&target?.alt>0&&!(phonePreview&&previewEnabled))camera={az:target.az,alt:Math.min(85,target.alt),fov:85};
-   try{if(!A)throw Error('Astronomy library unavailable');if(dataLoaded&&(!lastEpoch||Math.abs(now.getTime()-lastEpoch)>9000))prepare(now);followUI();request();}catch{failed=true;followUI();request();}
+   try{if(!A)throw Error('Astronomy library unavailable');if(dataLoaded&&(!lastEpoch||Math.abs(now.getTime()-lastEpoch)>9000||layers.path&&id!==canvas.dataset.selectedObject))prepare(now);followUI();request();}catch{failed=true;followUI();request();}
   },
   centerTarget(){const p=positions.get(selected);if(!p)return;eventFocus='';targetFocused=true;try{if(date)meteors=meteorRadiants(A,site,date);}catch{meteors=[];}stopFollowing();if(p.alt<=0){$('atlas-status').textContent='This object is below the horizon. The map stays above your horizon.';request();return;}mode='horizon';camera={az:p.az,alt:Math.min(85,p.alt),fov:60};$('atlas-overview').setAttribute('aria-pressed','false');request();},
   centerEvent(id){eventFocus=id;targetFocused=false;stopFollowing();try{if(date)meteors=meteorRadiants(A,site,date,{includeId:id});}catch{meteors=[];}const p=meteors.find(m=>m.id===id);if(p?.alt>0){mode='horizon';camera={az:p.az,alt:Math.min(85,p.alt),fov:85};$('atlas-overview').setAttribute('aria-pressed','false');}request();return !!p&&p.alt>0;},
@@ -147,10 +165,11 @@ export function createSkyAtlas({A,site,catalogue,onSelect,onEventSelect=()=>{},p
    else if(wasReady!==mapReady())request();
    followUI();
   },
-  locationChanged(){lastEpoch=0;date=null;meteors=[];if(!phonePreview)stopFollowing();},
+  locationChanged({keepFollow=false}={}){lastEpoch=0;date=null;meteors=[];if(!phonePreview&&!keepFollow)stopFollowing();},
   fail(){failed=true;date=null;positions=new Map();meteors=[];eventHint.hidden=true;delete canvas.dataset.meteorPositions;delete canvas.dataset.meteorIds;stopFollowing();canvas.removeAttribute('data-ready');request();},
   refresh:request
   ,showHop(ids){hopIds=ids;eventFocus='';targetFocused=false;try{if(date)meteors=meteorRadiants(A,site,date);}catch{meteors=[];}stopFollowing();mode='horizon';const p=positions.get(ids[0]);if(p)camera={az:p.az,alt:Math.min(80,p.alt),fov:85};request();}
  };
 }
+
 

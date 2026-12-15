@@ -3,16 +3,16 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  const $=id=>document.getElementById(id);let view='home',sectionName='objects',applying=false,replaying=false,order=[],syncing=false;
  const menus=[...document.querySelectorAll('[data-app-view]')];
  const layerNodes={camera:$('camera-view'),compass:$('phone-compass-dialog'),sightings:null,awake:$('screen-awake-info')};
- function isOpen(name){if(name==='scope')return dialog.open&&document.body.classList.contains('dv-scope-view');const el=name==='weather'?$('forecast-reader'):name==='sightings'?$('seen-history'):layerNodes[name];return !!el?.open&&(!['camera','sightings'].includes(name)||dialog.open);}
- function layers(){order=order.filter(isOpen);for(const name of ['sightings','awake','scope','camera','compass','weather'])if(isOpen(name)&&!order.includes(name))order.push(name);return [...order];}
+ function isOpen(name){if(name==='scope')return dialog.open&&document.body.classList.contains('dv-scope-view');const el=name==='home-sheet'?$('home-sky-sheet'):name==='weather'?$('forecast-reader'):name==='sightings'?$('seen-history'):layerNodes[name];return !!el?.open&&(!['camera','sightings'].includes(name)||dialog.open);}
+ function layers(){order=order.filter(isOpen);for(const name of ['sightings','awake','scope','camera','compass','weather','home-sheet'])if(isOpen(name)&&!order.includes(name))order.push(name);return [...order];}
  function closeLayer(name){
   if(!isOpen(name))return;
-  if(name==='weather')$('forecast-reader')?.reader?.close();else if(name==='camera')stopCamera();else if(name==='scope')$('scope-exit').click();else if(name==='compass')$('phone-compass-dialog').close();else if(name==='sightings')$('seen-history').open=false;else if(name==='awake')$('screen-awake-info').open=false;
+  if(name==='home-sheet')$('home-sky-sheet')?.close();else if(name==='weather')$('forecast-reader')?.reader?.close();else if(name==='camera')stopCamera();else if(name==='scope')$('scope-exit').click();else if(name==='compass')$('phone-compass-dialog').close();else if(name==='sightings')$('seen-history').open=false;else if(name==='awake')$('screen-awake-info').open=false;
  }
  function mark(){for(const button of document.querySelectorAll('.dv-app-header button')){const active=dialog.open?button.hasAttribute('data-open-section'):button.dataset.appView===view;if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
  function route(){return {view:dialog.open?'navigator':view,underlay:view,section:dialog.open?sectionName:'objects',stage:dialog.open&&sectionName==='walkthrough'?getStage():null,layers:layers()};}
  function batch(action){const previous=applying;applying=true;try{return action();}finally{applying=previous;checkpoint();}}
- function checkpoint(){if(!applying)history.commit(route(),{replace:history.current.layers.some(x=>['camera','scope','awake','compass','weather'].includes(x))});}
+ function checkpoint(){if(!applying)history.commit(route(),{replace:history.current.layers.some(x=>['camera','scope','awake','compass','weather','home-sheet'].includes(x))});}
  function section(name){
   if(!replaying&&name!==sectionName)for(const layer of [...layers()].reverse())closeLayer(layer);
   sectionName=name;onSection(name);
@@ -54,7 +54,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
    }
    for(const name of target.layers){
     if(isOpen(name))continue;
-    if(name==='weather'&&$('forecast-reader')?.reader?.date)$('forecast-reader').showModal();else if(name==='compass')$('phone-compass-dialog').showModal();
+    if(name==='home-sheet'&&$('home-sky-sheet'))$('home-sky-sheet').showModal();else if(name==='weather'&&$('forecast-reader')?.reader?.date)$('forecast-reader').showModal();else if(name==='compass')$('phone-compass-dialog').showModal();
     else if(name==='scope'&&dialog.open&&sectionName==='finder')$('finder-scope-view').click();
     else if(name==='sightings'&&dialog.open){$('seen-history').open=true;$('seen-history').scrollIntoView({block:'start'});}
     else if(name==='awake')$('screen-awake-info').open=true;
@@ -76,12 +76,13 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  for(const button of menus)button.addEventListener('click',()=>show(button.dataset.appView));
  for(const button of document.querySelectorAll('[data-open-section]'))if(button!==launch)button.addEventListener('click',()=>batch(()=>{if(!dialog.open)launch.click();section(button.dataset.openSection);mark();}));
  for(const button of document.querySelectorAll('[data-nav-section]'))button.addEventListener('click',()=>section(button.dataset.navSection));
- launch.addEventListener('click',()=>{$('home-view').hidden=true;$('forecast-view').hidden=true;document.body.classList.remove('dv-app-forecast-mode');document.body.classList.add('dv-app-navigator-mode');section(getEntrySection());mark();});
+ launch.addEventListener('click',()=>{closeLayer('home-sheet');$('home-view').hidden=true;$('forecast-view').hidden=true;document.body.classList.remove('dv-app-forecast-mode');document.body.classList.add('dv-app-navigator-mode');section(getEntrySection());mark();});
  dialog.addEventListener('close',()=>{if(dialog.open)return;const wanted=view;$('home-view').hidden=wanted!=='home';$('forecast-view').hidden=wanted!=='forecast';document.body.classList.remove('dv-app-navigator-mode');document.body.classList.toggle('dv-app-forecast-mode',wanted==='forecast');if(history.current.view==='navigator'&&!applying)show(wanted);mark();});
  const height=()=>document.documentElement.style.setProperty('--app-header-height',$('app-header').getBoundingClientRect().height+'px');
  if(globalThis.ResizeObserver)new ResizeObserver(height).observe($('app-header'));height();
  applying=true;section('objects');applying=false;
  return {section,ensureForecast,checkpoint,batch,open(name){return batch(()=>{if(!dialog.open)launch.click();section(name);});},back:()=>history.back(),restore:()=>history.restore(),locationChanged(){const frame=$('forecast-frame');if(frame.dataset.loadedUrl)ensureForecast();}};
 }
+
 
 

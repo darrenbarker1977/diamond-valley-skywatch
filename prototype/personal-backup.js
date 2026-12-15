@@ -8,7 +8,7 @@ const onOff=['on','off'],modes=['browse','handheld','mounted'];
 export const PREFERENCES=Object.freeze({
  'dvsky:night:v1':onOff,'dvsky:discovery:v1':['surprise','reveal'],
  'dvsky:experience:v1':modes,'dvsky:ready-purpose:v1':modes,
- 'dvsky:compass:auto:v2':onOff,'dvsky:screen-awake:v1':onOff,
+ 'dvsky:location:auto:v1':onOff,'dvsky:compass:auto:v2':onOff,'dvsky:screen-awake:v1':onOff,
  'dvsky:vibration:auto:v1':onOff,'dvsky:vibration:level:v1':['1','2','3','4','5'],
  'dvsky:sightings:prefer-new:v1':onOff,
  'dvsky:mission-duration:v1':value=>typeof value==='string'&&/^[1-9]\d{0,2}$/.test(value)&&Number(value)<=719

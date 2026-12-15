@@ -1,4 +1,4 @@
-import {CompassSession} from './compass-session.js';
+import {CompassSession} from './compass-session.js?v=sky-open-1';
 import {skyAngles} from './alignment.js';
 
 const node=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls;if(text!==undefined)el.textContent=text;return el;};
@@ -70,7 +70,7 @@ export function createLiveCompass({env=window,root=document}={}){
    set('.phone-compass-heading',heading===null?'—':`${Math.round(heading)%360}° ${['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]}`);
    set('.phone-compass-reference',reference);set('.phone-compass-status',message);set('.phone-compass-toggle',busy?'Stop compass':'Start compass');figure.querySelector('button').setAttribute('aria-pressed',String(busy));drawn.add(figure);
   }
-  snapshot={status:state,message,active:session.active,wanted,automatic,phone,fresh:!!fresh,current:fresh?skyAngles(latest.camera):null,heading,time:fresh?latest.time:null};for(const listener of listeners)listener(snapshot);
+  snapshot={status:state,message,active:session.active,wanted,automatic,phone,fresh:!!fresh,current:fresh?skyAngles(latest.camera):null,axes:fresh?{forward:latest.camera,up:latest.vector}:null,heading,time:fresh?latest.time:null};for(const listener of listeners)listener(snapshot);
  }
  function stop(){wanted=false;headerRequested=false;session.stop();paint();}
  function pause(){retriedAfterTap=false;session.stop();session.status='paused';session.message='Compass paused while hidden. It will resume when you return if enabled.';paint();}
@@ -100,5 +100,6 @@ export function createLiveCompass({env=window,root=document}={}){
  const observer=new MutationObserver(changes=>{if(changes.some(change=>change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(el=>el.nodeType===1&&(el.matches('.live-phone-compass')||el.querySelector('.live-phone-compass')))))sync();});
  observer.observe(root.documentElement||root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','class']});
  env.document.addEventListener('visibilitychange',()=>{if(env.document.hidden)pause();else sync();});env.addEventListener('pagehide',pause);env.addEventListener('pageshow',sync);root.addEventListener('click',event=>{if(event.target.closest?.('#enable-sensors')&&wanted&&!session.active)session.start();});sync();
- return {stop,enable,phone,get snapshot(){return snapshot;},subscribe(listener){listeners.add(listener);if(snapshot)listener(snapshot);return ()=>listeners.delete(listener);},reference(mode){const value=mode==='camera';if(value===cameraReference)return;cameraReference=value;paint();}};
+ return {stop,enable,phone,get automatic(){return automatic;},ensure(){if(!automatic)return;if(!wanted)wanted=true;headerRequested=true;if(session.active){session.reconnect();return;}if(session.status!=='permission')autoStart();},get snapshot(){return snapshot;},subscribe(listener){listeners.add(listener);if(snapshot)listener(snapshot);return ()=>listeners.delete(listener);},reference(mode){const value=mode==='camera';if(value===cameraReference)return;cameraReference=value;paint();}};
 }
+

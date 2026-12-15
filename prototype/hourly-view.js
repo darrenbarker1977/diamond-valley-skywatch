@@ -1,0 +1,10 @@
+import {visibleWindChill,chillHelp} from './wind-chill.js?v=chill-1';
+export function renderHourlyRows(body,b={}){
+ const date=b.date,cloudSources=new Set(),degrees=n=>Number.isFinite(n)?String(Math.round(n)).replace('-','−')+'°':'—';body.replaceChildren();
+ const next=/^\d{4}-\d{2}-\d{2}$/.test(date||'')?new Date(Date.parse(date+'T12:00Z')+86400000).toISOString().slice(0,10):null;
+ for(let h=18;h<=24;h++){
+  const time=next?(h===24?next:date)+'T'+(h===24?'00':h)+':00':'',entry=Array.isArray(b.hourly)?b.hourly.find(x=>x?.time===time):null,t=Number.isFinite(entry?.value)&&entry.value>=-150&&entry.value<=80?entry.value:null,v=Number.isFinite(entry?.windSpeed)&&entry.windSpeed>=0&&entry.windSpeed<=500?entry.windSpeed:null,c=Number.isFinite(entry?.cloudCover)&&entry.cloudCover>=0&&entry.cloudCover<=100?entry.cloudCover:null,feels=visibleWindChill(t,v),row=document.createElement('tr');row.dataset.time=time;
+  const label=h===24?'12 AM':h-12+' PM';for(const [i,value] of [label,c===null?'—':Math.round(c)+'%',degrees(t),v===null?'—':Math.round(v),feels===null?'—':degrees(feels)].entries()){const cell=document.createElement(i===0?'th':'td');if(i===0)cell.scope='row';cell.textContent=value;if(i===1){cell.classList.add('reader-cloud');cell.title=c===null?'Cloud cover unavailable':(entry.cloudSource||'Source not specified')+' · hourly cloud cover';if(c!==null)cloudSources.add(entry.cloudSource||'Source not specified');}if(i===2){cell.classList.add('reader-temp');cell.title=entry?.source||'Temperature unavailable';}if(i===3){cell.classList.add('reader-wind-cell');cell.title=entry?.windSource||'Wind unavailable';if(v!==null){cell.classList.add('reader-wind');cell.style.setProperty('--wind-fill',Math.min(100,Math.max(0,v/60*100))+'%');}}if(i===4){cell.classList.add('reader-feels');cell.title=chillHelp;if(feels!==null)cell.classList.add('reader-chill');}row.append(cell);}body.append(row);
+ }
+ return cloudSources.size?'Hourly cloud cover: '+[...cloudSources].join(' · ')+'.':'Hourly cloud cover is unavailable for these hours.';
+}
