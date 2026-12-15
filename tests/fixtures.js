@@ -15,7 +15,7 @@ export async function openHomeReader(page){const expanded=await page.locator('#h
 // Follow the real sheet navigation before interacting with a Home-only tool.
 export async function homeControl(page,selector){
  const locator=page.locator(selector);if(await locator.isVisible()||await page.locator('#navigator').isVisible())return locator;
- const tab=/meteor|home-target/.test(selector)?'tonight':/location|place-|coordinate|site-latitude|site-longitude|home-preparation/.test(selector)?'location':/home-manual|home-atlas|home-follow|data-home-atlas/.test(selector)?'layers':'tools';
+ const tab=/meteor|home-target/.test(selector)?'tonight':/location|place|coordinate|site-latitude|site-longitude|home-preparation/.test(selector)?'location':/home-manual|home-atlas|home-follow|data-home-atlas/.test(selector)?'layers':'tools';
  await openHomePanel(page,tab);return page.locator(selector);
 }
 export async function headerControl(page,selector){await closeHomePanel(page);return page.locator(selector);}
