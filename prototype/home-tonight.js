@@ -1,5 +1,5 @@
 import {visibleWindChill,chillText,chillHelp} from './wind-chill.js?v=chill-1';
-import {createForecastReader} from './forecast-reader.js?v=reader-1';
+import {createForecastReader} from './forecast-reader.js?v=cloud-hours-1';
 import {localParts} from './observing-time.js?v=abt-1';
 
 // The opening panel consumes Forecast's own current-local-date analysis.
@@ -60,5 +60,6 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
  setInterval(refresh,60000);refresh();
  return {locationChanged:refresh};
 }
+
 
 
