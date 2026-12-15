@@ -1,3 +1,4 @@
+import {headerControl} from './fixtures.js';
 import {catalogue} from '../prototype/catalogue.js';
 import {test,expect} from './fixtures.js';
 test('open, search, select, filter, expand, red mode and close',async({page},testInfo)=>{
@@ -38,19 +39,19 @@ test('open, search, select, filter, expand, red mode and close',async({page},tes
  expect((await page.evaluate(()=>window.sensorSubscriptions)).every(name=>['deviceorientationabsolute','deviceorientation'].includes(name))).toBe(true);
  await page.getByRole('button',{name:'Close Navigator'}).click();
  await expect(page.locator('#launch')).toBeFocused();
- await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();await page.keyboard.press('Escape');
+ await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.keyboard.press('Escape');
  await expect(page.getByRole('dialog')).not.toBeVisible();
  expect(errors).toEqual([]);
 });
 test('library failure gives an honest error and no positions',async({page})=>{
  await page.route('**/vendor/astronomy.browser.min.js',route=>route.abort());
- await page.goto('/prototype/');await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();
+ await page.goto('/prototype/');await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();
  await expect(page.getByRole('alert')).toContainText('astronomy library did not load');
  await expect(page.locator('#objects button')).toHaveCount(0);
  await expect(page.locator('#detail')).toBeEmpty();
 });
 test('keyboard navigation and timer retain search focus',async({page})=>{
- await page.clock.install();await page.goto('/prototype/');await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();
+ await page.clock.install();await page.goto('/prototype/');await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();
  await page.locator('#search').focus();await page.clock.fastForward(11000);
  await expect(page.locator('#search')).toBeFocused();
  await page.locator('#close').focus();await page.keyboard.press('Tab');

@@ -70,3 +70,12 @@ on that browser. Then test an offline reload before leaving: sky calculations
 should still work, while weather is explicitly cached and may be stale. A
 failed GPS request or place search leaves the saved site unchanged. Do not
 expect new weather or new place-name searches without a connection.
+
+## Opening observatory check
+
+1. Open Home in Chrome/PWA with precise location allowed. Confirm the place pill and accuracy in Location; deny GPS once and confirm the saved site is retained. Choose another place and verify GPS does not overwrite that choice during the visit.
+2. With motion already allowed, rotate, tilt and roll the phone: the Home sky should follow the rear camera without opening the compass. Point straight up; sky movement continues but the bearing is marked undefined. On a browser requiring a gesture, tap Enable phone view. Waiting/stale/denied states must stay explicit.
+3. Search Saturn/M31/a bright star on Home. Choose a result; remain on Home with its photograph and current altitude/direction, or an explicit below-horizon label. Tap the sky object to identify it; View target opens the full guide. Use phone tilt returns to live orientation.
+4. In Tonight, confirm the seasonal feature is first and the target shortlist follows it in chronological order. In Layers, check the legend, grid, ecliptic and boundaries. These are map overlays, not telescope encoders.
+5. Tap the weather strip twice: expand, then collapse. On Forecast, tap one day, then another; the first hourly panel closes. Full screen opens the separate reader; X and Android Back return to the forecast.
+6. Check real one-object handheld and mounted alignment outdoors. Map-only tests do not establish pointing accuracy. Verify arrows and the browser-supported haptic test separately; Android hardware feedback cannot be certified by synthetic browser events.

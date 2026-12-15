@@ -1,3 +1,4 @@
+import {headerControl} from './fixtures.js';
 // Only development tests generate orientation and camera samples.
 import {test,expect} from './fixtures.js';
 const errors=new WeakMap();
@@ -5,7 +6,7 @@ test.beforeEach(async({page})=>{errors.set(page,[]);page.on('pageerror',e=>error
 test.afterEach(async({page})=>expect(errors.get(page)).toEqual([]));
 async function open(page){
  await page.addInitScript(()=>{for(const type of ['deviceorientationabsolute','deviceorientation'])window.addEventListener(type,e=>{if(e.isTrusted)e.stopImmediatePropagation();},true);Object.defineProperty(navigator,'vibrate',{configurable:true,value:()=>true});});
- await page.route('https://api.open-meteo.com/**',r=>r.abort());await page.clock.install({time:new Date('2026-10-27T03:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T03:00:10Z'));await page.goto('/');await page.locator('#launch').click();await page.locator('[data-nav-section=finder]').click();
+ await page.route('https://api.open-meteo.com/**',r=>r.abort());await page.clock.install({time:new Date('2026-10-27T03:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T03:00:10Z'));await page.goto('/');await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=finder]').click();
 }
 async function align(page,mode='handheld'){
  await page.locator('[data-nav-section=pointing]').click();await page.locator('#location-present').check();await page.locator('#pointing-mode').selectOption(mode);if(mode==='mounted')await page.locator('#mount-confirm').check();await page.locator('#enable-sensors').click();await page.locator('#alignment-target').selectOption('Polaris');
@@ -30,12 +31,12 @@ for(const mode of ['handheld','mounted'])test(`${mode} first-object alignment la
 test('handheld rear camera shares guidance, stops on navigation and recovers from a lost stream',async({page})=>{
  await camera(page);await open(page);await align(page);await page.locator('#finder-view-camera').click();await expect(page.locator('#finder-live-camera')).toBeVisible();await expect(page.locator('#finder-live-stage')).toHaveAttribute('data-view','camera');await expect(page.locator('#finder-arrows')).toBeVisible();await expect(page.locator('#finder-map-slot')).toBeHidden();
  await page.evaluate(()=>window.__liveTrack.dispatchEvent(new Event('ended')));await expect(page.locator('#finder-live-camera')).toBeHidden();await expect(page.locator('#finder-view-status')).toContainText('Camera stream ended');await expect(page.locator('#finder-map-slot #sky-canvas')).toBeVisible();await expect(page.locator('#finder-arrows')).toBeVisible();expect(await page.evaluate(()=>window.__liveStops)).toBe(1);
- await page.locator('#finder-view-camera').click();await expect(page.locator('#finder-live-camera')).toBeVisible();await page.locator('#app-header [data-app-view=home]').click();await expect.poll(()=>page.evaluate(()=>window.__liveStops)).toBe(2);await page.locator('#observing-session-next').click();await expect(page.locator('#finder-view-badge')).toHaveText('Live aligned sky');await expect(page.locator('#finder-arrows')).toBeVisible();
+ await page.locator('#finder-view-camera').click();await expect(page.locator('#finder-live-camera')).toBeVisible();await (await headerControl(page,'#app-header [data-app-view=home]')).click();await expect.poll(()=>page.evaluate(()=>window.__liveStops)).toBe(2);await page.locator('#observing-session-next').click();await expect(page.locator('#finder-view-badge')).toHaveText('Live aligned sky');await expect(page.locator('#finder-arrows')).toBeVisible();
 });
 test('camera denial keeps real sky guidance available and mounted mode explains the camera restriction',async({page})=>{
  await page.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Camera permission denied','NotAllowedError');};});await open(page);await align(page);await page.locator('#finder-view-camera').click();await expect(page.locator('#finder-view-status')).toContainText('Camera unavailable');await expect(page.locator('#finder-map-slot #sky-canvas')).toBeVisible();await expect(page.locator('#finder-arrows')).toBeVisible();
  await page.locator('[data-finder-mode=mounted]').click();await expect(page.locator('#finder-view-camera')).toBeDisabled();await expect(page.locator('#finder-view-status')).toContainText('top edge');await expect(page.locator('#finder-arrows')).toHaveAttribute('hidden');
 });
 test('late camera permission cannot reopen a stream after leaving the target window',async({page})=>{
- await page.addInitScript(()=>{window.__lateStops=0;navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>window.__lateCamera=()=>resolve({getTracks:()=>[{stop:()=>window.__lateStops++}]}));});await open(page);await align(page);await page.locator('#finder-view-camera').click();await expect(page.locator('#finder-view-status')).toContainText('Requesting');await page.locator('#app-header [data-app-view=home]').click();await page.evaluate(()=>window.__lateCamera());await expect.poll(()=>page.evaluate(()=>window.__lateStops)).toBe(1);await expect(page.locator('#finder-live-camera')).toBeHidden();
+ await page.addInitScript(()=>{window.__lateStops=0;navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>window.__lateCamera=()=>resolve({getTracks:()=>[{stop:()=>window.__lateStops++}]}));});await open(page);await align(page);await page.locator('#finder-view-camera').click();await expect(page.locator('#finder-view-status')).toContainText('Requesting');await (await headerControl(page,'#app-header [data-app-view=home]')).click();await page.evaluate(()=>window.__lateCamera());await expect.poll(()=>page.evaluate(()=>window.__lateStops)).toBe(1);await expect(page.locator('#finder-live-camera')).toBeHidden();
 });

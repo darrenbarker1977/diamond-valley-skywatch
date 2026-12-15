@@ -1,9 +1,10 @@
+import {headerControl} from './fixtures.js';
 // Synthetic orientation exists only in these development tests, never in the app.
 import {test,expect} from './fixtures.js';
 const pageErrors=new WeakMap();
 test.beforeEach(async({page})=>{pageErrors.set(page,[]);page.on('pageerror',error=>pageErrors.get(page).push(error.message));});
 test.afterEach(async({page})=>expect(pageErrors.get(page)).toEqual([]));
-async function open(page){await page.addInitScript(()=>{for(const name of ['deviceorientation','deviceorientationabsolute'])window.addEventListener(name,e=>{if(e.isTrusted)e.stopImmediatePropagation();},true);});await page.clock.install({time:new Date('2026-10-27T03:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T03:00:10Z'));await page.goto('/prototype/');await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=pointing]').click();await page.locator('#location-present').check();await page.locator('#camera-tools').evaluate(el=>el.open=true);}
+async function open(page){await page.addInitScript(()=>{for(const name of ['deviceorientation','deviceorientationabsolute'])window.addEventListener(name,e=>{if(e.isTrusted)e.stopImmediatePropagation();},true);});await page.clock.install({time:new Date('2026-10-27T03:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T03:00:10Z'));await page.goto('/prototype/');await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=pointing]').click();await page.locator('#location-present').check();await page.locator('#camera-tools').evaluate(el=>el.open=true);}
 async function feed(page,{wrong=false,mode='mounted'}={}){
  if(!await page.locator('#pointing').isVisible())await page.locator('[data-nav-section=pointing]').click();
  await page.evaluate(()=>clearInterval(window.__testSensorTimer));
@@ -67,7 +68,7 @@ test('relative readings, invalid values, mode change and closed panel cannot sup
  await page.evaluate(()=>{const valid=new Event('deviceorientationabsolute');Object.assign(valid,{absolute:true,alpha:0,beta:90,gamma:0});window.dispatchEvent(valid);const e=new Event('deviceorientationabsolute');Object.assign(e,{absolute:true,alpha:null,beta:90,gamma:0});window.dispatchEvent(e);});
  await expect(page.locator('#sensor-status')).toContainText('Invalid or missing');
  await page.locator('#pointing-setup>summary').click();await page.locator('#pointing-mode').selectOption('mounted');await expect(page.locator('#capture-alignment')).toBeDisabled();
- await page.locator('#close').click();await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();
+ await page.locator('#close').click();await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();
  await expect(page.locator('#sensor-status')).toHaveText('Sensors off');
 });
 test('daylight offers no beginner alignment and rear-camera denial is explicit',async({page},info)=>{
@@ -98,7 +99,7 @@ test('closing during camera permission stops a late camera stream',async({page})
  await expect(page.locator('#camera-status')).toContainText('Requesting');
  await page.locator('#close').click();await page.evaluate(()=>window.__cameraResolve());
  await expect.poll(()=>page.evaluate(()=>window.__stoppedTracks)).toBe(1);
- await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();await expect(page.locator('#camera-view')).toBeHidden();
+ await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await expect(page.locator('#camera-view')).toBeHidden();
 });
 
 test('one real target starts basic guidance, Polaris works, and a second refines it',async({page})=>{
@@ -185,7 +186,7 @@ test('Ready check takes an aligned phone straight to target selection without re
 test('sensor permission survives Home and returns to alignment without choosing everything again',async({page})=>{
  await open(page);await page.locator('#enable-sensors').click();await page.locator('#alignment-target').selectOption('Polaris');await feed(page,{mode:'handheld'});
  await expect(page.locator('#pointing-next')).toHaveText('Next · centre and record one bright object');
- await page.locator('#app-header [data-app-view=home]').click();await page.clock.runFor(500);
+ await (await headerControl(page,'#app-header [data-app-view=home]')).click();await page.clock.runFor(500);
  await expect(page.locator('#observing-session')).toBeVisible();await expect(page.locator('#observing-session-status')).toContainText('Sensors are on');
  await page.locator('#observing-session-next').click();await expect(page.locator('#walkthrough-view')).toBeVisible();await expect(page.locator('#alignment-target')).toHaveValue('Polaris');await expect(page.locator('#object-confirm')).toBeChecked();await expect(page.locator('#enable-sensors')).toBeDisabled();
  await page.locator('[data-nav-section=finder]').click();await expect(page.locator('#finder-state-title')).toHaveText('Sensors are on · align one object');await expect(page.locator('#finder-arrows')).toBeHidden();
@@ -196,11 +197,11 @@ for(const mode of ['handheld','mounted'])test(`${mode} alignment opens live guid
  await open(page);if(mode==='mounted'){await page.locator('#pointing-mode').selectOption('mounted');await page.locator('#mount-confirm').check();}
  await page.locator('#enable-sensors').click();await page.locator('#alignment-target').selectOption('Polaris');await feed(page,{mode});await page.locator('#capture-alignment').click();
  await expect(page.locator('#finder-view')).toBeVisible();await expect(page.locator('#finder-arrows')).toBeVisible();await expect(page.locator('#atlas-follow')).toHaveAttribute('aria-pressed','true');const target=await page.locator('#finder-name').textContent();
- await page.locator('#app-header [data-app-view=home]').click();await page.clock.runFor(500);await expect(page.locator('#observing-session-status')).toContainText('alignment is retained');
- await page.locator('#nav-to-forecast').click();await page.clock.runFor(500);await expect(page.locator('#forecast-view')).toBeVisible();
- await page.locator('#app-header [data-app-view=home]').click();await page.locator('#observing-session-next').click();await expect(page.locator('#finder-view')).toBeVisible();await expect(page.locator('#finder-session')).toContainText('ONE-TARGET BASIC');await expect(page.locator('#finder-name')).toHaveText(target);await expect(page.locator('#finder-arrows')).toBeVisible();
+ await (await headerControl(page,'#app-header [data-app-view=home]')).click();await page.clock.runFor(500);await expect(page.locator('#observing-session-status')).toContainText('alignment is retained');
+ await (await headerControl(page,'#nav-to-forecast')).click();await page.clock.runFor(500);await expect(page.locator('#forecast-view')).toBeVisible();
+ await (await headerControl(page,'#app-header [data-app-view=home]')).click();await page.locator('#observing-session-next').click();await expect(page.locator('#finder-view')).toBeVisible();await expect(page.locator('#finder-session')).toContainText('ONE-TARGET BASIC');await expect(page.locator('#finder-name')).toHaveText(target);await expect(page.locator('#finder-arrows')).toBeVisible();
  await page.locator('#finder-sky').click();await expect(page.locator('#sky-canvas')).toBeVisible();await expect(page.locator('#atlas-follow')).toHaveAttribute('aria-pressed','true');
- await page.locator('#app-header [data-app-view=home]').click();await page.locator('#observing-session-stop').click();await expect(page.locator('#observing-session')).toBeHidden();await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=pointing]').click();await expect(page.locator('#sensor-status')).toHaveText('Sensors off');
+ await (await headerControl(page,'#app-header [data-app-view=home]')).click();await page.locator('#observing-session-stop').click();await expect(page.locator('#observing-session')).toBeHidden();await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=pointing]').click();await expect(page.locator('#sensor-status')).toHaveText('Sensors off');
 });
 
 test('alignment replaces an unsuitable old destination and explains below-horizon pauses honestly',async({page})=>{
@@ -216,8 +217,8 @@ test('vibration off survives target changes, internal visits and a fresh alignme
  await page.addInitScript(()=>Object.defineProperty(navigator,'vibrate',{configurable:true,value:()=>true}));
  await open(page);await page.locator('#enable-sensors').click();await feed(page,{mode:'handheld'});await page.locator('#capture-alignment').click();await expect(page.locator('#finder-vibration')).toHaveAttribute('aria-pressed','true');await page.locator('#finder-vibration').click();
  await page.locator('#finder-target-picker>summary').click();await page.locator('#finder-target-search').fill('Polaris');await page.locator('#finder-target-results button[data-target=Polaris]').click();await expect(page.locator('#finder-vibration')).toHaveAttribute('aria-pressed','false');
- await page.locator('#app-header [data-app-view=home]').click();await page.locator('#observing-session-next').click();await expect(page.locator('#finder-vibration')).toHaveAttribute('aria-pressed','false');
- await page.reload();await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=pointing]').click();await page.locator('#location-present').check();await expect(page.locator('#guidance-vibration-auto')).not.toBeChecked();await expect(page.locator('#sensor-status')).toHaveText('Sensors off');await page.locator('#enable-sensors').click();await feed(page,{mode:'handheld'});await page.locator('#capture-alignment').click();await expect(page.locator('#finder-view')).toBeVisible();await expect(page.locator('#finder-vibration')).toHaveAttribute('aria-pressed','false');
+ await (await headerControl(page,'#app-header [data-app-view=home]')).click();await page.locator('#observing-session-next').click();await expect(page.locator('#finder-vibration')).toHaveAttribute('aria-pressed','false');
+ await page.reload();await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=pointing]').click();await page.locator('#location-present').check();await expect(page.locator('#guidance-vibration-auto')).not.toBeChecked();await expect(page.locator('#sensor-status')).toHaveText('Sensors off');await page.locator('#enable-sensors').click();await feed(page,{mode:'handheld'});await page.locator('#capture-alignment').click();await expect(page.locator('#finder-view')).toBeVisible();await expect(page.locator('#finder-vibration')).toHaveAttribute('aria-pressed','false');
 });
 
 test('actually hiding the app clears alignment and cannot restore saved or old pointing',async({page})=>{
@@ -252,7 +253,7 @@ test('pulse feel slider changes Test pulse length and survives reload without en
  await page.addInitScript(()=>{window.__pulseCalls=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:p=>{window.__pulseCalls.push(p);return true;}});});
  await open(page);await page.locator('#enable-sensors').click();await feed(page,{mode:'handheld'});await page.locator('#capture-alignment').click();await page.locator('#finder-vibration-quick').click();await page.locator('#vibration-intensity-panel>summary').click();const slider=page.locator('#vibration-intensity');await slider.focus();const count=await page.evaluate(()=>window.__pulseCalls.length);await slider.press('End');await expect(slider).toHaveValue('5');await expect(page.locator('#vibration-intensity-value')).toHaveText('Strong');expect(await page.evaluate(()=>window.__pulseCalls.length)).toBe(count);
  await page.locator('#finder-vibration-test').click();expect(await page.evaluate(()=>window.__pulseCalls.at(-1))).toEqual([320,100,320]);await page.clock.runFor(500);await expect(page.locator('#finder-vibration-test')).toBeDisabled();await page.clock.runFor(300);await expect(page.locator('#finder-vibration-test')).toBeEnabled();await expect(page.locator('#finder-vibration-quick')).toHaveAttribute('aria-pressed','false');
- await page.reload();await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=finder]').click();await page.locator('#vibration-intensity-panel>summary').click();await expect(slider).toHaveValue('5');await expect(page.locator('#vibration-intensity-value')).toHaveText('Strong');await expect(page.locator('#finder-vibration-quick')).toHaveAttribute('aria-pressed','false');expect(await page.evaluate(()=>window.__pulseCalls.length)).toBe(0);
+ await page.reload();await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=finder]').click();await page.locator('#vibration-intensity-panel>summary').click();await expect(slider).toHaveValue('5');await expect(page.locator('#vibration-intensity-value')).toHaveText('Strong');await expect(page.locator('#finder-vibration-quick')).toHaveAttribute('aria-pressed','false');expect(await page.evaluate(()=>window.__pulseCalls.length)).toBe(0);
 });
 test('pulse feel changes subsequent safe guidance without changing alignment or double-pulse pauses',async({page})=>{
  await page.addInitScript(()=>{window.__pulseCalls=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:p=>{window.__pulseCalls.push(p);return true;}});});await open(page);await page.locator('#enable-sensors').click();await feed(page,{mode:'handheld'});await page.locator('#capture-alignment').click();const before=await page.evaluate(()=>window.__pulseCalls.filter(Array.isArray).at(-1));await page.locator('#vibration-intensity-panel>summary').click();await page.locator('#vibration-intensity').focus();await page.locator('#vibration-intensity').press('End');await page.clock.runFor(1600);const after=await page.evaluate(()=>window.__pulseCalls.filter(Array.isArray).at(-1));expect(after[0]).toBeGreaterThan(before[0]);expect(after[1]).toBe(before[1]);await expect(page.locator('#finder-arrows')).toBeVisible();await expect(page.locator('#finder-session')).toContainText('ONE-TARGET BASIC');

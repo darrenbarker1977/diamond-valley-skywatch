@@ -1,9 +1,10 @@
+import {headerControl} from './fixtures.js';
 import {test,expect} from './fixtures.js';
 import {readFile} from 'node:fs/promises';
 const KEY='dvsky:sightings:v1',FORMAT='barker-after-dark-sightings';
 const saved=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'{"records":[]}').records,KEY);
 async function start(page,init){
- const errors=[];page.on('pageerror',e=>errors.push(e.message));if(init)await page.addInitScript(init);await page.clock.install({time:new Date('2026-10-27T03:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T03:00:10Z'));await page.route('https://api.open-meteo.com/**',r=>r.abort());await page.goto('/');await expect(page.locator('#seen-history')).toBeAttached();await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();await select(page,'Saturn');return errors;
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));if(init)await page.addInitScript(init);await page.clock.install({time:new Date('2026-10-27T03:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T03:00:10Z'));await page.route('https://api.open-meteo.com/**',r=>r.abort());await page.goto('/');await expect(page.locator('#seen-history')).toBeAttached();await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await select(page,'Saturn');return errors;
 }
 async function select(page,id){await page.locator('[data-nav-section=objects]').click();await page.locator('#search').fill(id);await page.locator('#objects button').filter({has:page.locator('strong',{hasText:new RegExp('^'+id+'$')})}).first().click();await expect(page.locator('#seen-record')).toBeVisible();}
 async function history(page){await page.locator('#seen-open-history').click();await expect(page.locator('#seen-history')).toHaveAttribute('open');}
@@ -31,7 +32,7 @@ test('planned and practice skies cannot create sightings; return to real time en
 });
 
 test('sightings persist through an offline reload and opening a saved object never restores alignment or changes the observing site',async({page,context})=>{
- const errors=await start(page);await page.locator('#seen-record').click();const first=(await saved(page))[0];await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.locator('#launch').click();await page.locator('[data-nav-section=objects]').click();await select(page,'Saturn');await expect(page.locator('#seen-record')).toHaveText('✓ Seen tonight');expect(await saved(page)).toEqual([first]);await history(page);await page.locator(`#seen-list [data-sighting="${first.id}"] summary`).click();await page.locator(`[data-seen-object=Saturn]`).click();await expect(page.locator('#target-name')).toHaveText('Saturn');await expect(page.locator('#sensor-status')).toHaveText('Sensors off');await expect(page.locator('#finder-arrows')).toBeHidden();await expect(page.locator('#location-display')).toContainText('Diamond Valley');expect(errors).toEqual([]);
+ const errors=await start(page);await page.locator('#seen-record').click();const first=(await saved(page))[0];await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await select(page,'Saturn');await expect(page.locator('#seen-record')).toHaveText('✓ Seen tonight');expect(await saved(page)).toEqual([first]);await history(page);await page.locator(`#seen-list [data-sighting="${first.id}"] summary`).click();await page.locator(`[data-seen-object=Saturn]`).click();await expect(page.locator('#target-name')).toHaveText('Saturn');await expect(page.locator('#sensor-status')).toHaveText('Sensors off');await expect(page.locator('#finder-arrows')).toBeHidden();await expect(page.locator('#location-display')).toContainText('Diamond Valley');expect(errors).toEqual([]);
 });
 
 test('storage refusal is reported without claiming a saved sighting',async({page})=>{

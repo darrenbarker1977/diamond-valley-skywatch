@@ -1,3 +1,4 @@
+import {renderHourlyRows} from './hourly-view.js?v=sky-open-1';
 import {visibleWindChill,chillText,chillHelp} from './wind-chill.js?v=chill-1';
 export function createForecastReader(){
  const existing=document.getElementById('forecast-reader');if(existing)return existing.reader;
@@ -18,13 +19,7 @@ export function createForecastReader(){
   const art=$('forecast-reader-art'),hasArt=typeof b.art==='string'&&/^data:image\/(webp|png|jpeg);base64,/.test(b.art);art.hidden=!hasArt;$('forecast-reader-art-note').hidden=!hasArt;if(hasArt&&art.getAttribute('src')!==b.art)art.src=b.art;
   set('forecast-reader-cloud',Number.isFinite(b.cloudAverage)?Math.round(b.cloudAverage)+'%':'—');set('forecast-reader-moon',Number.isFinite(b.moonIllum)?Math.round(b.moonIllum)+'%':'—');set('forecast-reader-wind',Number.isFinite(b.windMax)?Math.round(b.windMax)+' km/h':'—');
   set('forecast-reader-summary',Number.isFinite(b.cloudAverage)?'':b.condition||'Hourly conditions are shown where available.');$('forecast-reader-summary').hidden=!$('forecast-reader-summary').textContent;set('forecast-reader-window',b.window||'No verified evening window');
-  const body=$('forecast-reader-hours'),cloudSources=new Set();body.replaceChildren();
-  const next=/^\d{4}-\d{2}-\d{2}$/.test(date||'')?new Date(Date.parse(date+'T12:00Z')+86400000).toISOString().slice(0,10):null;
-  for(let h=18;h<=24;h++){
-   const time=next?(h===24?next:date)+'T'+(h===24?'00':h)+':00':'',entry=Array.isArray(b.hourly)?b.hourly.find(x=>x?.time===time):null,t=Number.isFinite(entry?.value)?entry.value:null,v=Number.isFinite(entry?.windSpeed)?entry.windSpeed:null,c=Number.isFinite(entry?.cloudCover)&&entry.cloudCover>=0&&entry.cloudCover<=100?entry.cloudCover:null,feels=visibleWindChill(t,v),row=document.createElement('tr');row.dataset.time=time;
-   const label=h===24?'12 AM':h-12+' PM';for(const [i,value] of [label,c===null?'—':Math.round(c)+'%',degrees(t),v===null?'—':Math.round(v),feels===null?'—':degrees(feels)].entries()){const cell=document.createElement(i===0?'th':'td');if(i===0)cell.scope='row';cell.textContent=value;if(i===1){cell.classList.add('reader-cloud');cell.title=c===null?'Cloud cover unavailable':(entry.cloudSource||'Source not specified')+' · hourly cloud cover';if(c!==null)cloudSources.add(entry.cloudSource||'Source not specified');}if(i===2){cell.classList.add('reader-temp');cell.title=entry?.source||'Temperature unavailable';}if(i===3){cell.classList.add('reader-wind-cell');cell.title=entry?.windSource||'Wind unavailable';if(v!==null){cell.classList.add('reader-wind');cell.style.setProperty('--wind-fill',Math.min(100,Math.max(0,v/60*100))+'%');}}if(i===4){cell.classList.add('reader-feels');cell.title=chillHelp;if(feels!==null)cell.classList.add('reader-chill');}row.append(cell);}body.append(row);
-  }
-  set('forecast-reader-cloud-source',cloudSources.size?'Hourly cloud cover: '+[...cloudSources].join(' · ')+'.':'Hourly cloud cover is unavailable for these hours.');
+  set('forecast-reader-cloud-source',renderHourlyRows($('forecast-reader-hours'),b));
   set('forecast-reader-source',[saved&&age!==null?'Saved forecast; may be stale':'',b.source||'No verified weather source',age===null?'':age+' min old'].filter(Boolean).join(' · '));set('forecast-reader-full',options.fullLabel||'Open full Forecast');
  }
  function close({restoreFocus=true}={}){restore=restoreFocus;if(dialog.open)dialog.close();}
@@ -35,6 +30,7 @@ export function createForecastReader(){
  setInterval(()=>{if(dialog.open)render();},60000);
  const api={open(data,nextOptions={}){current=data;options=nextOptions;render();if(!dialog.open){focus=document.activeElement;position=[window.scrollX,window.scrollY];restore=true;dialog.showModal();}dialog.scrollTop=0;},update(data){current=data;if(dialog.open)render();},close,reset(){close();current=null;},get isOpen(){return dialog.open;},get date(){return (current?.brief||current?.tonight)?.date;}};dialog.reader=api;return api;
 }
+
 
 
 
