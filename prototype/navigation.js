@@ -14,7 +14,14 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  function mark(){for(const button of document.querySelectorAll('.dv-app-header button')){const active=dialog.open?button.hasAttribute('data-open-section'):button.dataset.appView===view;if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
  function route(){return {view:dialog.open?'navigator':view,underlay:view,section:dialog.open?sectionName:'objects',stage:dialog.open&&sectionName==='walkthrough'?getStage():null,layers:layers(),...($('home-sky-sheet')?.open?{sheetTab:$('home-sky-sheet').dataset.tab}:{})};}
  function batch(action){const previous=applying;applying=true;try{return action();}finally{disclosures.baseline();forecastDisclosures?.baseline();applying=previous;checkpoint();}}
- function checkpoint(){if(!applying){const next=route();if(next.view==='home'&&next.layers.includes('home-guide')&&history.current.view!=='home')history.commit({...next,layers:next.layers.filter(x=>x!=='home-guide')});history.commit(next,{replace:next.sheetTab===history.current.sheetTab&&history.current.layers.some(x=>['camera','scope','awake','compass','weather','home-sheet'].includes(x))});}}
+ function record(next,{replace=false}={}){
+  let prior=history.current;
+  const differentScreen=['view','underlay','section','stage'].some(key=>prior[key]!==next[key]);
+  if(differentScreen&&next.layers.length){const {sheetTab,...screen}=next;history.commit({...screen,layers:[]},{replace});prior=history.current;replace=false;}
+  if(!replace&&prior.layers.every((name,i)=>next.layers[i]===name)&&next.layers.length>prior.layers.length+1){for(let n=prior.layers.length+1;n<next.layers.length;n++){const {sheetTab,...screen}=next,layers=next.layers.slice(0,n);history.commit({...screen,layers,...(layers.includes('home-sheet')&&sheetTab?{sheetTab}:{})});}}
+  history.commit(next,{replace});
+ }
+ function checkpoint(){if(!applying){const next=route();record(next,{replace:next.sheetTab===history.current.sheetTab&&history.current.layers.some(x=>['camera','scope','awake','compass','weather','home-sheet'].includes(x))});}}
  function section(name){
   if(!replaying&&name!==sectionName)for(const layer of [...layers()].reverse())if(!layer.startsWith('detail:')&&!layer.startsWith('forecast-detail:'))closeLayer(layer);
   sectionName=name;onSection(name);
@@ -75,7 +82,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
   if(route().sheetTab!==history.current.sheetTab&&actual.includes('home-sheet')&&prior.includes('home-sheet')){history.commit(route());return;}
   const removed=prior.some(x=>!actual.includes(x)),added=actual.some(x=>!prior.includes(x));
   if(removed&&!added&&actual.every((x,i)=>x===prior[i])){syncing=history.backTo(route());if(syncing)return;}
-  const next=route();history.commit(next,{replace:removed});
+  const next=route();record(next,{replace:removed});
  }
  // Session-history restoration can restore a hidden iframe after popstate.
  // Reconcile its URL in the next task, after the browser finishes that restore.
