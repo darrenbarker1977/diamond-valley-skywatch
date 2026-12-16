@@ -12,7 +12,7 @@ export function createScreenAwake({env=window,root=document}={}){
  helpClose?.addEventListener('click',event=>{event.stopPropagation();closeHelp(true);});
  root.addEventListener('pointerdown',event=>{if(help?.open&&!help.contains(event.target))closeHelp(help.contains(root.activeElement));});
  root.addEventListener('click',event=>{if(help?.open&&!help.contains(event.target))closeHelp(help.contains(root.activeElement));},true);
- function escapeHelp(event){if(event.key==='Escape'&&help?.open&&!root.querySelector('dialog:modal')){event.preventDefault();event.stopImmediatePropagation();closeHelp(true);}}
+ function escapeHelp(event){if(event.key==='Escape'&&help?.open&&(!root.querySelector('dialog:modal')||root.querySelector('dialog:modal')?.contains(help))){event.preventDefault();event.stopImmediatePropagation();closeHelp(true);}}
  root.addEventListener('keydown',escapeHelp,true);
  function paint(){
   if(auto)auto.checked=wanted;
@@ -35,7 +35,7 @@ export function createScreenAwake({env=window,root=document}={}){
    const lock=await env.navigator.wakeLock.request('screen');
    if(token.generation!==generation||!wanted||env.document.hidden){await lock.release();return;}
    if(lock.released)throw Error('The phone released the screen hold before it became active.');
-   hold=lock;state='on';message='Screen held awake across Home, Forecast, Navigator, camera and Scope view while the app stays visible. Turn it off when finished.';paint();
+   hold=lock;state='on';message='Screen held awake across Home, Forecast, sky tools and camera while the app stays visible. Turn it off when finished.';paint();
    lock.addEventListener('release',()=>{
     if(hold!==lock)return;hold=null;
     if(!wanted){state='off';message='Screen hold is off. Your usual timeout applies.';paint();return;}

@@ -1,6 +1,6 @@
 export const HISTORY_KEY='dvsky-navigation-v1';
-const sections=new Set(['walkthrough','objects','mission','finder','pointing','equipment','field']);
-const panels=new Set(['scope','camera','compass','sightings','awake','weather','home-sheet','home-guide','home-hours']);
+const sections=new Set(['walkthrough','objects','mission','finder','pointing','equipment','field','finder-tools','time']);
+const panels=new Set(['scope','camera','compass','sightings','awake','weather','home-sheet','home-guide','home-hours','home-target','home-event','home-focus','home-camera']);
 const dynamicPanel=value=>typeof value==='string'&&/^(?:detail:|forecast-detail:)[A-Za-z][A-Za-z0-9_-]{0,119}$/.test(value);
 export const homeRoute=()=>({view:'home',underlay:'home',section:'objects',stage:null,layers:[]});
 export function validRoute(value){

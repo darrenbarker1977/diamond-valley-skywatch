@@ -15,11 +15,11 @@ export function createLocation(onChange){
  const autoLabel=document.createElement('label');autoLabel.className='location-auto-setting';autoLabel.innerHTML='<input type="checkbox" id="location-auto"> Use precise location when this app opens';$('location-status').after(autoLabel);$('location-auto').checked=automatic;$('location-auto').addEventListener('change',()=>{automatic=$('location-auto').checked;try{localStorage.setItem(autoKey,automatic?'on':'off');}catch{}if(automatic){manualOverride=false;requestGPS();}else{generation++;finish('Automatic location is off. The selected place is unchanged.');}});
  function display(){
   $('location-display').textContent=site.source==='default'?'Diamond Valley, Alberta · default location':`${site.label} · ${coordinates()}${site.source==='geolocation'?` · reported accuracy ±${Math.round(site.accuracy)} m`:' · selected viewing site'}`;
-  document.title='Barker After Dark · '+site.label;document.querySelector('.dv-app-brand').firstChild.textContent='✧ Barker After Dark ';document.querySelector('.dv-app-brand small').textContent=site.label+' · Forecast & Sky Navigator';
+  document.title='Barker After Dark · '+site.label;document.querySelector('.dv-app-brand').firstChild.textContent='✧ Barker After Dark ';document.querySelector('.dv-app-brand small').textContent=site.label+' · Live sky & Forecast';
   $('location-present-label').hidden=site.source==='geolocation';$('location-present').checked=site.physicalConfirmed;
   if($('active-site-caption'))$('active-site-caption').textContent=site.label+' · weather, sky navigation and your telescope kit.';
   $('observer-name').textContent=site.source==='default'?'DIAMOND VALLEY · ALBERTA':site.label.toUpperCase();
-  document.querySelector('.dv-nav-location').textContent=`${coordinates()} · observer height ${site.height} m${site.height===0?' (assumed)':''}. Clock: ${site.clockTimezone}.`;
+  document.querySelector('.dv-nav-location,.home-observer-location').textContent=`${coordinates()} · observer height ${site.height} m${site.height===0?' (assumed)':''}. Clock: ${site.clockTimezone}.`;
   $('site-warning').textContent='Keep the phone at the observing location shown above. These are coarse phone estimates, not telescope encoders. If the phone slips or directions look wrong, stop and align again.';
  }
  function finish(message){pending=false;$('use-location').disabled=false;$('location-status').textContent=message;window.dispatchEvent(new Event('dvsky-location-status'));}

@@ -8,9 +8,32 @@ concurrency:
   group: skywatch-checks-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  calculations:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: python tests/weather-cache.py
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: sky-and-navigation
+            suites: tests/unified-sky.spec.js tests/unified-time.spec.js tests/handheld-guidance.spec.js tests/home-guidance.spec.js tests/back-routes.spec.js tests/back-button.spec.js tests/sky-opening.spec.js tests/main-menu.spec.js tests/navigation.spec.js tests/atlas.spec.js tests/scope-view.spec.js tests/finder-window.spec.js tests/navigator.spec.js
+          - group: weather-and-clock
+            suites: tests/forecast-confidence.spec.js tests/hourly-cloud.spec.js tests/forecast-reader.spec.js tests/hourly-temperatures.spec.js tests/home-tonight.spec.js tests/official-weather.spec.js tests/alberta-time.spec.js tests/astro-quality.spec.js tests/forecast-targets.spec.js
+          - group: observing-and-saved-data
+            suites: tests/backup.spec.js tests/equipment.spec.js tests/barlow.spec.js tests/sighting-weather.spec.js tests/night-mission.spec.js tests/reference-photos.spec.js tests/field.spec.js tests/home-targets.spec.js tests/experience.spec.js
+          - group: phone-and-screen
+            suites: tests/compass.spec.js tests/screen-awake.spec.js
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,69 +42,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm test
-      - run: python tests/weather-cache.py
-      - name: Handheld sensors without alignment and mounted alignment gate
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/handheld-guidance.json
-        run: npx playwright test tests/handheld-guidance.spec.js --workers=2 --reporter=line,json --max-failures=3
-      - name: Back closes menus and forecast disclosures one level at a time
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/back-routes.json
-        run: npx playwright test tests/back-routes.spec.js --workers=2 --reporter=line,json --max-failures=3
-      - name: Route and sensor continuity regression
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/route-continuity.json
-        run: npx playwright test tests/back-button.spec.js tests/field-ready.spec.js tests/field.spec.js tests/pointing.spec.js tests/sighting-weather.spec.js --grep 'shared target link|forecast location changes|Home stays a compact|forecast shortcut reuses|brief facts and eyepiece|phone follow stays enabled|Ready check takes|Seen it saves matching' --repeat-each=2 --workers=2 --reporter=line,json --max-failures=4
-      - name: Guide a searched target on the opening sky
-        id: home-guide
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/home-guidance.json
-        run: npx playwright test tests/home-guidance.spec.js --workers=2 --reporter=line,json --max-failures=3
-      - name: Weather reliability and nightly ratings
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/weather-trust.json
-        run: npx playwright test tests/forecast-confidence.spec.js --workers=2 --reporter=line,json --max-failures=3
-      - name: Sky-first opening, precise location, sensors and same-map search
-        run: npx playwright test tests/sky-opening.spec.js --workers=2 --reporter=line --max-failures=3
-      - name: Hourly cloud and reading view
-        if: ${{ !cancelled() && steps.home-guide.outcome == 'success' }}
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/cloud-results.json
-        run: npx playwright test tests/hourly-cloud.spec.js tests/forecast-reader.spec.js --workers=2 --reporter=line,json --max-failures=3
-      - name: Meteor maps and homepage flow
-        if: ${{ !cancelled() && steps.home-guide.outcome == 'success' }}
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/map-results.json
-        run: npx playwright test tests/meteor-map.spec.js tests/meteor-events.spec.js tests/home-targets.spec.js --workers=2 --reporter=line,json --max-failures=3
-      - name: Phone, telescope and weather regression checks
-        if: ${{ !cancelled() && steps.home-guide.outcome == 'success' }}
+      - name: Check current Home, Forecast and observing-tool journeys
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
-        run: npx playwright test tests/reference-photos.spec.js tests/backup.spec.js tests/hourly-temperatures.spec.js tests/home-tonight.spec.js tests/home-sky.spec.js tests/official-weather.spec.js tests/barlow.spec.js tests/back-button.spec.js tests/sighting-weather.spec.js tests/experience.spec.js tests/astro-quality.spec.js tests/alberta-time.spec.js tests/sightings.spec.js tests/practice.spec.js tests/walkthrough.spec.js tests/finder-window.spec.js tests/context-help.spec.js tests/pointing.spec.js tests/field-ready.spec.js tests/equipment.spec.js tests/compass.spec.js tests/atlas.spec.js tests/forecast-targets.spec.js tests/night-mission.spec.js tests/location.spec.js tests/navigation.spec.js tests/main-menu.spec.js tests/live-entry.spec.js tests/field.spec.js tests/screen-awake.spec.js tests/scope-view.spec.js --workers=2 --reporter=line,json --max-failures=20
+        run: npx playwright test ${{ matrix.suites }} --workers=2 --reporter=line,json --max-failures=12
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: skywatch-test-failures
+          name: failures-${{ matrix.group }}
           path: test-results/
           retention-days: 5
-      - name: Home sky screenshots
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: home-sky-screenshots
-          path: /tmp/live-home-*.png
+          name: screens-${{ matrix.group }}
+          path: |
+            screens/*.png
+            /tmp/live-home-*.png
+            /tmp/hourly-temps-*.png
           retention-days: 5
-      - name: Hourly temperature screenshots
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: hourly-temperature-screenshots
-          path: /tmp/hourly-temps-*.png
-          retention-days: 5
-
-
-
-
-
-

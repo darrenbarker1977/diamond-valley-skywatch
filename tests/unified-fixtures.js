@@ -1,0 +1,5 @@
+import {expect} from './fixtures.js';
+export async function openApp(page,url='/'){
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.setFixedTime(new Date('2026-10-27T03:00Z'));await page.route('https://api.open-meteo.com/**',r=>r.abort());await page.goto(url);await expect(page.locator('body')).toHaveAttribute('data-sky-shell','ready');await expect(page.locator('#home-sky-canvas')).toHaveAttribute('data-ready','true');return errors;
+}
+export async function cameraStub(page,{deny=false,late=false}={}){await page.addInitScript(({deny,late})=>{if(!navigator.mediaDevices)return;window.__cameraRequests=0;window.__cameraStops=0;navigator.mediaDevices.getUserMedia=async()=>{window.__cameraRequests++;if(deny)throw Error('Permission denied');const c=document.createElement('canvas');c.width=320;c.height=240;const s=c.captureStream(0),t=s.getVideoTracks()[0],stop=t.stop.bind(t);t.getSettings=()=>({facingMode:'environment'});t.stop=()=>{window.__cameraStops++;stop();};window.__cameraTrack=t;if(late)await new Promise(resolve=>window.__cameraResolve=resolve);return s;};HTMLMediaElement.prototype.play=async()=>{};},{deny,late});}
