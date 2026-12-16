@@ -62,3 +62,4 @@
 #home-guide-photo .target-photo{display:block;width:34px;height:34px;border-radius:9px;overflow:hidden}#home-guide-photo img{width:100%;height:100%;object-fit:cover}.home-guide-panel header strong{margin-right:auto}#home-guide-pulse-status{font-size:9px;color:#acc6c5;line-height:1.4;margin:7px 0 0}#home-guide-pulse-status:empty{display:none}
 
 #navigator-home-sky{display:block;width:100%;min-height:46px;margin:0 0 12px;border:1px solid #52767b;border-radius:14px;background:#16303e;color:#cce1df;padding:12px;font-size:13px}.dv-nav-night #navigator-home-sky{background:#190706;color:#b96553;border-color:#71382b}
+.dv-home-sky-mode .home-live-sky .atlas-stage>#home-guidance{z-index:6}#home-guide-arrows{position:absolute;inset:0}.home-guide-panel{max-width:480px;box-sizing:border-box}.home-is-guiding #home-atlas-follow{display:none}
