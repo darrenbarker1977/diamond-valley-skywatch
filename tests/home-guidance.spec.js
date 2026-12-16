@@ -5,7 +5,7 @@ async function start(page,{day=false}={}){
  await page.addInitScript(()=>{for(const name of ['deviceorientation','deviceorientationabsolute'])window.addEventListener(name,e=>{if(e.isTrusted)e.stopImmediatePropagation();},true);Object.defineProperty(navigator,'vibrate',{configurable:true,value:pattern=>{(window.__pulseRequests??=[]).push(pattern);return true;}});});
  await page.goto('/');await expect(page.locator('#home-sky-canvas')).toBeVisible();await expect.poll(async()=>{await page.clock.runFor(50);return page.locator('#home-sky-canvas').getAttribute('data-ready');}).toBe('true');
 }
-async function search(page,id){await page.locator('#home-sky-search').click();await page.locator('#home-map-search').fill(id);await page.locator(`#home-map-search-results [data-object="${id}"]`).click();}
+async function search(page,id){await page.locator('#home-sky-search').click();await page.locator('#home-map-search').fill(id);await page.locator(`#home-map-search-results button[data-object="${id}"]`).click();}
 async function reference(page){
  await page.evaluate(()=>clearInterval(window.__homeGuideStream));await page.clock.runFor(300);
  for(let i=0;i<12;i++){await page.evaluate(async()=>{const {catalogue}=await import('/prototype/catalogue.js');const {position}=await import('/prototype/positions.js');const id=document.getElementById('alignment-target').value,p=position(window.Astronomy,catalogue.find(o=>o.id===id),new Date());window.__homeGuideValues={absolute:true,alpha:-(p.az+23),beta:90+p.alt,gamma:0};const e=new Event('deviceorientationabsolute');Object.assign(e,__homeGuideValues);dispatchEvent(e);});await page.clock.runFor(100);}
