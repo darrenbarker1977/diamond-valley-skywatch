@@ -46,7 +46,7 @@ test('Forecast weather and reference sections fold without losing refresh state'
 test.describe('optional visual failures',()=>{
  test.use({serviceWorkers:'block'});
  test('missing dense star data leaves catalogue and navigation usable',async({page})=>{
-  await page.route('**/atlas-data.js*',r=>r.abort());await page.goto('/');await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await expect(page.locator('#atlas-status')).toContainText('Map unavailable');
+  await page.route('**/atlas-data.js*',r=>r.abort());await page.goto('/');await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.locator('#atlas-card>summary').click();await expect(page.locator('#atlas-status')).toContainText('Map unavailable');
   await page.locator('#search').fill('M31');await page.locator('#objects button').click();await expect(page.locator('#target-name')).toHaveText('Andromeda Galaxy');await expect(page.locator('#atlas-follow')).toBeDisabled();await (await headerControl(page,'#nav-to-forecast')).click();await expect(page.locator('#forecast-view')).toBeVisible();
  });
  test('missing reference photo is labelled unavailable without a substitute illustration',async({page})=>{

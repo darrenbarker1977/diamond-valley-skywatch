@@ -54,7 +54,7 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  const sky=createSkyAtlas({A,site,catalogue,prefix:'home-',phonePreview:true,onEventSelect:onMeteor,onPreviewToggle:enabled=>{following=enabled;if(enabled)compass.enable();paint();},onSelect:id=>{guide.stop();selected=id;target.hidden=false;renderTarget();refresh(true);}});
  const visible=()=>!document.hidden&&!home.hidden;
  const motion=document.createElement('div');motion.id='home-motion-state';motion.className='home-motion-state';motion.setAttribute('role','status');card.querySelector('.atlas-stage').append(motion);
- function resumePhone(){if(compass.phone&&compass.automatic){following=true;compass.ensure();}refresh(true);}
+ function resumePhone(){if((getPointing()?.map?.calibrated&&!getPointing()?.practice)||(compass.phone&&compass.automatic)){following=true;compass.ensure();}refresh(true);}
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
  function renderTarget(){const o=catalogue.find(o=>o.id===selected),p=positions.get(selected);if(!o||!p)return;if(targetPhotoId!==o.id){const photo=objectPhoto(o,{decorative:true});targetPhoto.replaceChildren(photo);targetPhotoId=o.id;}targetName.textContent=o.name;targetPlace.textContent=o.id==='Sun'?'Sun · never aim an unfiltered telescope at it.':p.alt>0?`${Math.round(p.alt)}° up · calculated for ${site.label}`:'Below the selected location’s horizon';}
  function paint(){
