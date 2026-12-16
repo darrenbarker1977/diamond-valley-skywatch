@@ -12,5 +12,6 @@ export function mergeCanadianModel(model,gem,site,zone){
  const base=model||gem,hourly={...base.hourly},index=new Map(gem.hourly.time.map((t,i)=>[t,i]));let count=0;
  for(const key of Object.keys(gem.hourly)){if(key==='time')continue;hourly[key]=base.hourly.time.map((t,i)=>{const j=index.get(t),value=j===undefined?null:gem.hourly[key]?.[j];if(Number.isFinite(value)){if(key==='cloud_cover')count++;return value;}return base.hourly[key]?.[i]??null;});}
  if(!count)return model;
- return {...base,hourly,timezone:zone,clock_rule:DVSkyTime.permanent(zone)?DVSkyTime.RULE:base.clock_rule,model_source:'Canadian GEM via Open-Meteo',model_grid:{latitude:gem.latitude,longitude:gem.longitude},model_note:'Canadian GEM: 2.5 km HRDPS near-term grid where available; regional/global grids are coarser at longer lead times. Open-Meteo best-match supplies precipitation probability and any missing fields.'};
+ const comparison=model?{time:[...model.hourly.time],cloud_cover:[...(model.hourly.cloud_cover||[])]}:null;
+ return {...base,hourly,comparison_hourly:comparison,comparison_source:comparison?'Open-Meteo best-match':null,timezone:zone,clock_rule:DVSkyTime.permanent(zone)?DVSkyTime.RULE:base.clock_rule,model_source:'Canadian GEM via Open-Meteo',model_grid:{latitude:gem.latitude,longitude:gem.longitude},model_note:'Canadian GEM: 2.5 km HRDPS near-term grid where available; regional/global grids are coarser at longer lead times. Open-Meteo best-match supplies precipitation probability and any missing fields.'};
 }

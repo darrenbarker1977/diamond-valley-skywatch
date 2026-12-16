@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Publish the official default-site point forecast; never fetch personal locations."""
-import json,datetime,urllib.request,pathlib,math
+import json,datetime,urllib.request,pathlib,math,re
 URL='https://weather.gc.ca/api/app/v3/en/Location/50.68,-114.25?type=city'
 def convert(raw,now):
  if not isinstance(raw,list) or len(raw)!=1:raise ValueError('No single official point forecast')
@@ -26,7 +26,8 @@ def convert(raw,now):
  for d in p.get('dailyFcst',{}).get('daily',[]):
   day=weekdays.get(str(d.get('date',''))[:3]);night='night' in str(d.get('periodLabel','')).lower() or 'periodLow' in d.get('temperature',{})
   if not day:continue
-  daily.append({'period':{'value':en(day+(' night' if night else ''))},'abbreviatedForecast':{'textSummary':en(d.get('summary',''))},'textSummary':en(d.get('text','')),'cloudPrecip':en(d.get('text') or d.get('summary','')),'temperatures':{'temperature':[{'class':en('low' if night else 'high'),**measure(d.get('temperature',{}).get('metric'),'C')}]}})
+  gust_match=re.search(r'gust(?:s|ing)?(?: to)?\s+(\d{1,3})\b',d.get('text',''),re.I);gust=number(gust_match.group(1)) if gust_match else None
+  daily.append({'winds':{'periods':[{'gust':measure(gust,'km/h')}] if gust is not None and 0<=gust<=500 else []},'period':{'value':en(day+(' night' if night else ''))},'abbreviatedForecast':{'textSummary':en(d.get('summary',''))},'textSummary':en(d.get('text','')),'cloudPrecip':en(d.get('text') or d.get('summary','')),'temperatures':{'temperature':[{'class':en('low' if night else 'high'),**measure(d.get('temperature',{}).get('metric'),'C')}]}})
  if len(hours)<6 or sum('night' in d['period']['value']['en'] for d in daily)<5:raise ValueError('Incomplete point forecast')
  return {'version':1,'fetchedAt':now.isoformat().replace('+00:00','Z'),'requested':{'latitude':50.68,'longitude':-114.25},'source':URL,'feature':{'type':'Feature','geometry':{'type':'Point','coordinates':[p['lon'],p['lat']]},'properties':{'name':en(p['displayName']),'coordinateForecast':True,'hourlyForecastGroup':{'timestamp':en(iso(hi)),'hourlyForecasts':hours},'forecastGroup':{'timestamp':en(iso(di)),'forecasts':daily}}}}
 def main():

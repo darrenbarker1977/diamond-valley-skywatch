@@ -1,3 +1,5 @@
+import {showNightRating} from './night-rating-view.js?v=weather-trust-1';
+import {ratingText} from './night-rating.js?v=weather-trust-1';
 import {renderHourlyRows} from './hourly-view.js?v=sky-open-1';
 import {visibleWindChill,chillText,chillHelp} from './wind-chill.js?v=chill-1';
 import {createForecastReader} from './forecast-reader.js?v=cloud-hours-1';
@@ -10,7 +12,7 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
  bar.innerHTML='<button type="button" id="home-tonight-open"><span class="today-art"><img id="home-tonight-art" alt="Illustrative forecast sky, not a live image" hidden></span><span class="tonight-heading"><span>TODAY · YOUR EVENING FORECAST</span><strong id="home-tonight-date">Today</strong><strong id="home-tonight-verdict">Getting tonight’s forecast…</strong></span><span class="tonight-body"><span id="home-tonight-conditions">Weather for your selected observing place</span><span class="today-meta"><span id="home-tonight-window"></span><span id="home-tonight-moon"></span></span></span><span class="today-temperatures"><span class="today-temperature-caption">HOURLY · TEMPERATURE °C / WIND km/h</span><span id="home-tonight-temperatures"></span></span><small id="home-tonight-source"></small><span class="tonight-arrow" aria-hidden="true">↗</span></button>';
  home.prepend(bar);const reader=createForecastReader();let readerOrigin=null;
  const hourly=document.createElement('section');hourly.id='home-weather-hours';hourly.hidden=true;hourly.setAttribute('aria-label','Tonight hour by hour');
- hourly.innerHTML='<h2 id="home-hourly-date">Tonight, hour by hour</h2><table><caption>Cloud % · temperature & feels-like °C · wind km/h</caption><thead><tr><th scope="col">Time</th><th scope="col">Cloud</th><th scope="col">Temp</th><th scope="col">Wind</th><th scope="col">Feels</th></tr></thead><tbody id="home-hourly-rows"></tbody></table><p id="home-hourly-source"></p><p id="home-hourly-freshness"></p><button type="button" id="home-hourly-full">Full screen</button><button type="button" id="home-hourly-forecast">Five-night forecast ↗</button><button type="button" id="home-hourly-close">Close hourly</button>';
+ hourly.innerHTML='<h2 id="home-hourly-date">Tonight, hour by hour</h2><section id="home-night-rating"></section><table><caption>Cloud % · temperature & feels-like °C · wind km/h</caption><thead><tr><th scope="col">Time</th><th scope="col">Cloud</th><th scope="col">Temp</th><th scope="col">Wind</th><th scope="col">Feels</th></tr></thead><tbody id="home-hourly-rows"></tbody></table><p id="home-hourly-source"></p><p id="home-hourly-freshness"></p><button type="button" id="home-hourly-full">Full screen</button><button type="button" id="home-hourly-forecast">Five-night forecast ↗</button><button type="button" id="home-hourly-close">Close hourly</button>';
  bar.append(hourly);const toggle=bar.querySelector('#home-tonight-open');toggle.setAttribute('aria-controls',hourly.id);toggle.setAttribute('aria-expanded','false');
  function collapse(){hourly.hidden=true;toggle.setAttribute('aria-expanded','false');bar.querySelector('.tonight-arrow').textContent='⌄';}
  toggle.addEventListener('click',()=>{hourly.hidden=!hourly.hidden;toggle.setAttribute('aria-expanded',String(!hourly.hidden));bar.querySelector('.tonight-arrow').textContent=hourly.hidden?'⌄':'⌃';paint();});
@@ -37,6 +39,7 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
   let valid=false;try{valid=!!brief&&brief.date===localParts(now,brief.zone).date&&['GREEN LIGHT','MAYBE','SKIP','PENDING'].includes(brief.verdict)&&age!==null&&stamp<=now+300000&&now-stamp<7*86400000;}catch{}
   const date=valid?brief.date:localParts(now,site.clockTimezone||'UTC').date;showDate(date);hours(date,valid?brief.hourly:[]);
   $('home-hourly-date').textContent=$('home-tonight-date').textContent;$('home-hourly-source').textContent=renderHourlyRows($('home-hourly-rows'),valid?brief:{date,hourly:[]});
+  showNightRating($('home-night-rating'),valid?brief.rating:null);
   const image=$('home-tonight-art');image.hidden=!valid||typeof brief.art!=='string'||!brief.art.startsWith('data:image/');if(!image.hidden&&image.getAttribute('src')!==brief.art)image.src=brief.art;
   if(!valid){
    delete bar.dataset.date;set('home-tonight-moon','');
@@ -48,9 +51,9 @@ export function createHomeTonight({site,ensureForecast,onForecast}){
   bar.dataset.date=brief.date;
   const saved=message.offline||message.cached||!!message.error||age>=30;
   bar.dataset.state=saved?'saved':brief.verdict==='GREEN LIGHT'?'green':brief.verdict==='SKIP'?'skip':brief.verdict==='MAYBE'?'maybe':'unavailable';
-  set('home-tonight-verdict',(saved?'Saved outlook · ':'')+({'GREEN LIGHT':'Green light · promising window',MAYBE:'Maybe · check for clear breaks',SKIP:'Skip · poor telescope weather',PENDING:'Conditions not verified'}[brief.verdict]));
+  set('home-tonight-verdict',(saved?'Saved outlook · ':'')+ratingText(brief.rating)+' · '+({'GREEN LIGHT':'Green light · promising window',MAYBE:'Maybe · check for clear breaks',SKIP:'Skip · poor telescope weather',PENDING:'Conditions not verified'}[brief.verdict]));
   const cloud=Number.isFinite(brief.cloudAverage)?number(brief.cloudAverage)+'%':range(brief.cloudMin,brief.cloudMax,'%'),temp=range(brief.tempMin,brief.tempMax,'°C'),wind=Number.isFinite(brief.windMax)?`${number(brief.windMax)} km/h`:null;
-  set('home-tonight-conditions',[cloud?'Cloud '+cloud:null,temp,wind?'Wind up to '+wind:null].filter(Boolean).join(' · ')||brief.condition||'Hourly details unavailable');
+  set('home-tonight-conditions',[brief.source==='Environment Canada'&&brief.condition?'EC: '+brief.condition.split('. ')[0]:cloud?'Model cloud '+cloud:null,temp,wind?'Wind up to '+wind:null].filter(Boolean).join(' · ')||brief.condition||'Hourly details unavailable');
   set('home-tonight-window',brief.window+' · '+site.label);set('home-tonight-moon',Number.isFinite(brief.moonIllum)?'☾ Moon '+number(brief.moonIllum)+'%':'');
   const source=!brief.detailsSource||brief.source===brief.detailsSource?brief.source:`${brief.source} outlook · ${brief.detailsSource} hourly details`;
   set('home-tonight-source',`${saved?'Saved forecast; may be stale · ':''}${source} · ${age} min old · Tap for hourly details`);set('home-hourly-freshness',$('home-tonight-source').textContent);

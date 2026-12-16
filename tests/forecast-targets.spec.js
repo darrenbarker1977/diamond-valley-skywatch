@@ -29,5 +29,5 @@ test('Friday recommendations change by hemisphere, link into Navigator and follo
 });
 test('missing astronomy library leaves Forecast weather and refresh usable',async({page})=>{
  await page.clock.setFixedTime(new Date('2026-10-27T03:00Z'));await page.route('**/vendor/astronomy.browser.min.js',r=>r.abort());await page.route('https://api.open-meteo.com/**',r=>r.fulfill({json:weather('America/Edmonton')}));
- await page.goto('/forecast.html');await expect(page.locator('#days .day')).toHaveCount(5);await expect(page.locator('#targets')).toContainText('astronomy library did not load');await expect(page.locator('#targets .target')).toHaveCount(0);await page.locator('#refresh').click();await expect(page.locator('#connection')).toContainText('Live');
+ await page.goto('/forecast.html');await expect(page.locator('#days .day')).toHaveCount(5);await expect(page.locator('#targets')).toContainText('astronomy library did not load');await expect(page.locator('#targets .target')).toHaveCount(0);await page.locator('#refresh').click();await expect(page.locator('#connection')).toContainText('Updated');
 });
