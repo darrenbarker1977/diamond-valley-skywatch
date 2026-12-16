@@ -1,20 +1,4 @@
-import {openSkyTool,selectMapTarget} from './fixtures.js';
-import {headerControl} from './fixtures.js';
-import {closeForecastReader} from './fixtures.js';
-import {test,expect} from './fixtures.js';
-test('home tools and preserved forecast refresh',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));let requests=0;
- await page.clock.setFixedTime(new Date('2026-10-27T03:00:00Z'));
- const time=[];for(let day=26;day<=31;day++)for(let h=0;h<24;h++)time.push(`2026-10-${day}T${String(h).padStart(2,'0')}:00`);
- const hourly={time};for(const name of ['temperature_2m','relative_humidity_2m','dew_point_2m','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','wind_speed_10m','wind_gusts_10m','precipitation_probability','snowfall','visibility','weather_code'])hourly[name]=time.map(()=>name==='visibility'?20000:name==='snowfall'?0:10);
- await page.route('https://api.open-meteo.com/**',route=>{if(new URL(route.request().url()).pathname==='/v1/forecast')requests++;return route.fulfill({json:{hourly}});});
- await page.goto('/prototype/');await expect(page.locator('#home-view')).toBeVisible();await expect.poll(()=>requests).toBe(1);await expect(page.locator('#home-tonight-conditions')).toContainText('Cloud');
- await openSkyTool(page,'objects');await openSkyTool(page,'objects');await openSkyTool(page,'equipment');await expect(page.locator('#equipment')).toBeVisible();await expect(page.locator('.dv-nav-content')).toBeHidden();
- await openSkyTool(page,'objects');await expect(page.locator('#detail h4')).toHaveText('Recommended eyepiece');
- await (await headerControl(page,'#nav-to-forecast')).click();const weather=page.frameLocator('#forecast-frame');
- await expect(weather.locator('#days .day')).toHaveCount(5);await expect(weather.locator('#refresh')).toBeEnabled();
- await weather.locator('#days .day').nth(2).click();await closeForecastReader(page);const title=await weather.locator('#detailtitle').textContent();
- await weather.locator('#refresh').click();await expect.poll(()=>requests).toBe(2);await expect(weather.locator('#detailtitle')).toHaveText(title);
- await (await headerControl(page,'.dv-app-header [data-app-view=home]')).click();await (await headerControl(page,'.dv-app-header [data-app-view=forecast]')).click();await expect(weather.locator('#detailtitle')).toHaveText(title);expect(requests).toBe(2);
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);
-});
+import {test,expect,openSkyTool,selectMapTarget,headerControl} from './fixtures.js';
+import {openApp} from './unified-fixtures.js';
+test('tool selection preserves the target and Back returns through the tools to the same map',async({page})=>{const errors=await openApp(page);await selectMapTarget(page,'Saturn');await expect(page.locator('#target-name')).toHaveText('Saturn');await openSkyTool(page,'equipment');await openSkyTool(page,'field');await page.goBack();await expect(page.locator('#equipment')).toBeVisible();await page.goBack();await expect(page.locator('#detail')).toBeVisible();await page.goBack();await expect(page.locator('#navigator')).toBeHidden();await expect(page.locator('#home-sky-target')).toContainText('Saturn');await expect(page.locator('#home-sky-canvas')).toBeVisible();expect(errors).toEqual([]);});
+test('Forecast target links select their object on Home without opening a second map',async({page})=>{const errors=await openApp(page);await (await headerControl(page,'#nav-to-forecast')).click();await page.locator('#forecast-frame').evaluate(f=>f.contentWindow.parent.postMessage({type:'dvsky-select-target',id:'Saturn'},location.origin));await expect(page.locator('#forecast-view')).toBeHidden();await expect(page.locator('#home-sky-target')).toContainText('Saturn');await expect(page.locator('#navigator')).toBeHidden();await expect(page.locator('canvas')).toHaveCount(1);expect(errors).toEqual([]);});

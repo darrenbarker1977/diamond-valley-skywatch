@@ -15,7 +15,7 @@ export function createHomeGuidance({stage,getPose,onResume,onSetup,onMode=()=>{}
  const $=id=>root.querySelector('#'+id),set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
  function paint(){
   if(!target)return;const state=getPose(),view=homeGuideView(state,target.id);mountHelp.hidden=state?.mode!=='mounted';root.dataset.state=view.ready?'live':'setup';root.dataset.target=target.id;
-  for(const button of root.querySelectorAll('[data-home-guide-mode]'))button.setAttribute('aria-pressed',String(button.dataset.homeGuideMode===state?.mode));
+  for(const button of root.querySelectorAll('[data-home-guide-mode]')){button.setAttribute('aria-pressed',String(button.dataset.homeGuideMode===state?.mode));button.disabled=!!state?.practice&&button.dataset.homeGuideMode==='mounted';}
   set('home-guide-name',(state?.practice?'Practice · ':'Guide · ')+target.name);set('home-guide-status',(state?.practice?'PRACTICE · assumed alignment; not real telescope pointing. ':'')+view.message);set('home-guide-next',view.action);
   $('home-guide-arrows').hidden=!view.ready;$('home-guide-movement').hidden=!view.ready;
   $('home-guide-arrow').hidden=!view.ready||view.close;

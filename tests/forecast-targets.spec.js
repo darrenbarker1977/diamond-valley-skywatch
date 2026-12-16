@@ -8,7 +8,7 @@ function weather(zone){
  const hourly={time};for(const n of ['temperature_2m','relative_humidity_2m','dew_point_2m','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','wind_speed_10m','wind_gusts_10m','precipitation_probability','snowfall','visibility','weather_code'])hourly[n]=time.map(()=>n==='visibility'?20000:n==='snowfall'?0:10);
  return {timezone:zone,hourly};
 }
-test('Friday recommendations change by hemisphere, link into Navigator and follow saved eyepieces',async({page},info)=>{
+test('Friday recommendations change by hemisphere, link onto the Home map and follow saved eyepieces',async({page},info)=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));await page.clock.setFixedTime(new Date('2026-10-27T03:00Z'));
  await page.route('https://api.open-meteo.com/**',r=>r.fulfill({json:weather(new URL(r.request().url()).searchParams.get('latitude')==='-23.7'?'Australia/Darwin':'America/Edmonton')}));
  await page.route('https://geocoding-api.open-meteo.com/**',r=>r.fulfill({json:{results:[{name:'Alice Springs',country:'Australia',latitude:-23.7,longitude:133.88,elevation:545,timezone:'Australia/Darwin'}]}}));

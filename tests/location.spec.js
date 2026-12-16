@@ -1,4 +1,3 @@
-import {openSkyTool,selectMapTarget} from './fixtures.js';
 import {homeControl,headerControl} from './fixtures.js';
 import {test,expect} from './fixtures.js';
 function weather(zone){const time=[];for(let d=26;d<=31;d++)for(let h=0;h<24;h++)time.push(`2026-10-${d}T${String(h).padStart(2,'0')}:00`);const hourly={time};for(const n of ['temperature_2m','relative_humidity_2m','dew_point_2m','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','wind_speed_10m','wind_gusts_10m','precipitation_probability','snowfall','visibility','weather_code'])hourly[n]=time.map(()=>n==='visibility'?20000:n==='snowfall'?0:10);return {timezone:zone,hourly};}
@@ -8,7 +7,7 @@ test('remote global search updates title, weather coordinates/timezone and survi
  const requests=[];await page.route('https://api.open-meteo.com/**',r=>{requests.push(r.request().url());return r.fulfill({json:weather('Australia/Darwin')});});
  await page.goto('/');await (await homeControl(page,'#home-location-panel')).evaluate(el=>el.open=true);await page.locator('.dv-location-search').evaluate(el=>el.open=true);await (await homeControl(page,'#place-query')).fill('Alice Springs, Australia');await page.getByRole('button',{name:'Search places',exact:true}).click();await (await homeControl(page,'#place-results button')).click();
  await expect(page.locator('.dv-app-brand')).toContainText('Alice Springs');await expect(page.locator('#location-display')).toContainText('23.70000° S');
- await openSkyTool(page,'objects');await openSkyTool(page,'objects');await openSkyTool(page,'pointing');await page.locator('#enable-sensors').click();await expect(page.locator('#alignment-feedback')).toContainText('Remote viewing only');await expect(page.locator('#sensor-status')).toHaveText('Sensors off');await page.locator('#close').click();
+ await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=pointing]').click();await page.locator('#enable-sensors').click();await expect(page.locator('#alignment-feedback')).toContainText('Remote viewing only');await expect(page.locator('#sensor-status')).toHaveText('Sensors off');await page.locator('#close').click();
  await (await headerControl(page,'.dv-app-header [data-app-view=forecast]')).click();const f=page.frameLocator('#forecast-frame');await expect(f.locator('#days .day')).toHaveCount(5);await expect(f.locator('.hero-copy .kicker')).toContainText('Alice Springs');
  expect(new URL(requests.at(-1)).searchParams.get('latitude')).toBe('-23.7');expect(new URL(requests.at(-1)).searchParams.get('timezone')).toBe('auto');
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);

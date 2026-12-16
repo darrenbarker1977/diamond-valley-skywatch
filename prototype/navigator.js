@@ -63,7 +63,7 @@ planner=createPlanner({getZone:()=>mission?.snapshot?.zone||site.clockTimezone,o
 }});
 practice=createPractice({getZone:()=>site.clockTimezone,sunAltitude:time=>position(A,catalogue.find(o=>o.id==='Sun'),time).alt,onChange:()=>{if(practice.active)setPointingMode('handheld');pointing.suspend('Sky time changed. Practice alignment is cleared; repeat setup for this clock.');haptics.reset();if(practice.active)planner.now();if(dialog.open)update();},onSetup:()=>openWalkthrough('sensors')});
 mission=createNightMission({A,site,getContext:()=>planner.context(),getKit:()=>equipment.current(),ensureForecast:()=>navigation.ensureForecast(),onLive:id=>{
- setTransition('');selected=desiredTarget=id;planner.now();if(currentPointing?.alignment?.calibrated)startLiveGuidance();else openWalkthrough('capture');
+ setTransition('');selected=desiredTarget=id;planner.now();startLiveGuidance();
 },onPreview:(id,time)=>{
  const zone=planner.zone,p=localParts(time,zone);planner.plan(nightDate(time,zone),p.hour*60+p.minute+(p.hour<6?1440:0));selected=desiredTarget=id;update();document.querySelector('#app-header [data-app-view=home]').click();homeSky?.select(id);
 },onWeather:()=>{
@@ -289,7 +289,7 @@ walkthrough=createWalkthrough({site,isPractice:()=>practice.active,getPose:()=>c
 function applyExperience({mode,source='initial'}){
  if(mode==='browse'){
   if(source!=='initial'){
-   practice.stop();pointing.suspend('Browse & plan selected. Pointing is off; choose Handheld or Telescope to set up again.');pointing.hideCamera();scopeView.exit();
+   practice.stop();homeSky?.stopGuidance();pointing.suspend('Browse & plan selected. Pointing is off; choose Handheld or Telescope to set up again.');pointing.hideCamera();scopeView.exit();
    if(dialog.open)navigation.section('objects');
   }
  }else setPointingMode(mode);
@@ -298,7 +298,7 @@ function applyExperience({mode,source='initial'}){
 }
 experience=createExperience({onChange:applyExperience});
 applyExperience({mode:experience.mode});
-homeSky=createHomeSky({A,site,catalogue,compass:liveCompass,getContext:()=>practice.active?practice.context():planner.context(),onSelect:id=>{selected=desiredTarget=id;if(positions.size)render();},getPointing:()=>currentPointing,onTarget:id=>{homeGuideSetup=false;if(!practice.active)planner.now();selected=desiredTarget=id;setTransition('');if($('pointing-mode').value==='handheld'&&!practice.active){experience.set('handheld',{source:'guide'});pointing.startHandheld();}update();syncHapticActivity();haptics.start();},onGuideSetup:()=>{homeGuideSetup=true;pointing.beginAlignment();openWalkthrough();},onGuideMode:(mode,id)=>{experience.set(mode,{source:'guide'});setPointingMode(mode);selected=desiredTarget=id;if(mode==='handheld')pointing.startHandheld();pointing.refresh();syncHapticActivity();haptics.start();},onGuideChange:()=>{if(!homeSky?.guidedTarget)homeGuideSetup=false;syncHapticActivity();},onSetup:()=>guidedPointing('mounted','placement'),onMeteor:id=>meteorEvents?.open(id,{live:true})});
+homeSky=createHomeSky({A,site,catalogue,compass:liveCompass,getContext:()=>practice.active?practice.context():planner.context(),onSelect:id=>{selected=desiredTarget=id;if(positions.size)render();},getPointing:()=>currentPointing,onTarget:id=>{homeGuideSetup=false;if(!practice.active)planner.now();selected=desiredTarget=id;setTransition('');if($('pointing-mode').value==='handheld'&&!practice.active){experience.set('handheld',{source:'guide'});pointing.startHandheld();}update();syncHapticActivity();haptics.start();},onGuideSetup:()=>{homeGuideSetup=true;pointing.beginAlignment();openWalkthrough('capture');},onGuideMode:(mode,id)=>{experience.set(mode,{source:'guide'});setPointingMode(mode);selected=desiredTarget=id;if(mode==='handheld')pointing.startHandheld();pointing.refresh();syncHapticActivity();haptics.start();},onGuideChange:()=>{if(!homeSky?.guidedTarget)homeGuideSetup=false;syncHapticActivity();},onSetup:()=>guidedPointing('mounted','placement'),onMeteor:id=>meteorEvents?.open(id,{live:true})});
 // The old atlas markup is only a construction template; the Home atlas is the sole map.
 document.getElementById('atlas-card').remove();
 createHomeActions({sky:homeSky,navigation,getSelected:()=>selected,getPose:()=>currentPointing,isPractice:()=>practice.active,onDetails:()=>{navigation.open('objects');$('selected-panel').open=true;},onFitted:()=>{navigation.open('equipment');}});
@@ -352,3 +352,5 @@ if(requestedQuery.has('backup'))personalBackup?.open();
 
 
 
+
+document.body.dataset.skyShell='ready';
