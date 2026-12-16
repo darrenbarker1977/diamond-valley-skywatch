@@ -5,17 +5,18 @@ export function createFinderWindow({onExpand,onClose,getContext=()=>null,env=win
  const originalLabel=canvas.getAttribute('aria-label');let active=false,pose=null,stream=null,generation=0,cameraPending=false,view='sky',cameraError='';
  function say(text){if($('finder-view-status').textContent!==text)$('finder-view-status').textContent=text;}
  function paint(){
-  const aligned=!!pose?.alignment?.calibrated,measured=!!pose?.map?.ready;
+  const approximate=!!pose?.approximate&&pose.mode==='handheld',aligned=!!pose?.alignment?.calibrated,measured=!!pose?.map?.ready;
   $('finder-view-sky').setAttribute('aria-pressed',String(view==='sky'));$('finder-view-camera').setAttribute('aria-pressed',String(view==='camera'));
   $('finder-view-camera').disabled=cameraPending||pose?.practice||pose?.mode==='mounted';
   $('finder-map-slot').hidden=view==='camera';video.hidden=view!=='camera';
-  $('finder-live-stage').dataset.view=view;$('finder-live-stage').dataset.tracking=aligned&&measured?'live':aligned?'paused':'preview';
+  $('finder-live-stage').dataset.view=view;$('finder-live-stage').dataset.tracking=approximate&&measured?'approximate':aligned&&measured?'live':aligned?'paused':'preview';
   const context=getContext(),practiceClock=context?.practice?DVSkyTime.formatter('en-CA',{timeZone:context.zone,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(context.instant):'';
-  $('finder-view-badge').textContent=pose?.practice?'PRACTICE · ASSUMED · '+practiceClock:view==='camera'?'Rear camera · phone estimate':aligned?(measured?'Live aligned sky':'Paused · last sky view'):'Calculated sky preview · align to follow';
+  $('finder-view-badge').textContent=pose?.practice?'PRACTICE · ASSUMED · '+practiceClock:view==='camera'?'Rear camera · phone estimate':approximate?'Live phone sky · approximate':aligned?(measured?'Live aligned sky':'Paused · last sky view'):'Calculated sky preview · align to follow';
   if(cameraPending)say('Requesting the rear camera… You can keep using Live sky.');
   else if(cameraError)say(cameraError+' Live sky and setup remain available.');
   else if(view==='camera')say('Local rear camera with coarse sensor guidance. The app does not recognise objects or verify centring. Nothing is recorded or uploaded.');
   else if(pose?.practice)say('Real phone movement through a temporary night sky. Direction offsets are assumed for practice; they do not point a telescope at real objects. Return to real time and align after dusk.');
+  else if(approximate)say('Handheld arrows use fresh compass and rear-camera tilt readings. No star alignment is required; an optional alignment can correct offsets. The compass reference and accuracy are unverified.');
   else say(pose?.mode==='mounted'?'Mounted guidance follows the phone’s top edge along the tube. Rear camera is for handheld mode; use the telescope finder and eyepiece to confirm the object.':aligned?'Live sky follows the aligned rear-camera direction. Rear camera is optional; arrows and pulses use the same checked phone readings.':'Choose a target, then align on one known bright object. The preview is not a measured phone direction.');
  }
  function stopCamera(message=''){

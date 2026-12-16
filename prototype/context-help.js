@@ -8,7 +8,7 @@ export function createContextHelp({act,getState}){
  }
  group('time-recovery',$('plan-error'),[['Choose date & time','plan'],['Return to Now','now']],()=>!$('plan-error').hidden);
  const count=$('count');group('search-recovery',count,[['Clear search & filters','clear-search'],['Plan another time','plan']],()=>!$('objects').children.length);
- group('finder-recovery',$('finder-compass'),[['Review pointing setup','align'],['Choose a visible target','pick-target'],['Plan tonight','mission']],s=>!s.pose?.alignment?.calibrated||!s.pose?.alignment?.fresh||s.target?.id==='Sun'||s.position?.alt<=0);
+ group('finder-recovery',$('finder-compass'),[['Review pointing setup','align'],['Choose a visible target','pick-target'],['Plan tonight','mission']],s=>!(s.pose?.alignment?.calibrated||s.pose?.approximate)||!s.pose?.alignment?.fresh||s.target?.id==='Sun'||s.position?.alt<=0);
  group('picker-recovery',$('finder-picker-status'),[['Browse the full catalogue','catalogue'],['Plan another time','plan']],()=>!$('finder-target-results').children.length);
  group('eyepiece-recovery',$('another-status'),[['Check fitted eyepiece','fitted'],['Manage eyepieces','kit'],['Plan another time','plan']],()=>$('show-another').disabled||/No other suitable|Sky calculations unavailable/.test($('another-status').textContent));
  group('kit-recovery',$('kit-status'),[['Check telescope settings','telescope'],['Add an eyepiece','add-eyepiece'],['Enable an eyepiece','enable-eyepiece']],s=>!s.kit||!s.kit.eyepieces.some(e=>e.enabled));

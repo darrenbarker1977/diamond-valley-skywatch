@@ -48,7 +48,7 @@ const equipment=createEquipment(()=>{homeTargets?.refresh(true);if(positions.siz
 const pointing=createPointing({A,catalogue,position,getTimeContext:()=>practice?.context()||{practice:false,instant:new Date()},getSelected:()=>catalogue.find(o=>o.id===selected),getAlignmentEyepiece:()=>equipment.alignmentHint(),onTargetSelect:id=>{selected=id;if(positions.size)render();},onAligned:result=>completeAlignment(result),onNext:step=>{if(step==='guidance')startLiveGuidance();else if(step==='daylight')appHelpAction('mission');else guidedPointing(null,step,step==='sensors'&&!currentPointing?.listening);},allowGuidance:()=>!planner?.planning,onPose:state=>{currentPointing={...state,targetId:selected};homeSky?.pose();walkthrough?.update();updateHomeSession(state);atlas?.pose(state);finder?.pose(state);liveWindow?.pose(state);readyCheck?.pose(state);haptics?.pose(state);}});
 atlas=createSkyAtlas({A,site,catalogue,onSelect:id=>chooseObject(id),onEventSelect:id=>meteorEvents?.open(id)});
 function setPointingMode(mode){if($('pointing-mode').value!==mode){$('pointing-mode').value=mode;$('pointing-mode').dispatchEvent(new Event('change'));}}
-finder=createFinder({getKit:()=>equipment.current(),onSetup:mode=>guidedPointing(mode,'alignment'),onMode:setPointingMode,onStop:()=>pointing.suspend(),onAdvance:()=>advanceFinder(),onPick:()=>pickFinderTarget(),onSky:()=>exploreSky()});
+finder=createFinder({getKit:()=>equipment.current(),onSetup:mode=>{pointing.beginAlignment();guidedPointing(mode,'alignment');},onMode:setPointingMode,onStop:()=>pointing.suspend(),onAdvance:()=>advanceFinder(),onPick:()=>pickFinderTarget(),onSky:()=>exploreSky()});
 hops=createStarHops({catalogue,onRoute:ids=>{planner.now();navigation.section('objects');$('atlas-card').open=true;atlas.showHop(ids);},onVibration:()=>appHelpAction('vibration')});
 const screenAwake=createScreenAwake();
 haptics=createHapticGuide();
@@ -115,7 +115,7 @@ function render(){
   heading.append(node('p',(practice.active?'Practice sky · ':planner.planning?'Planned sky · ':'')+availability,'object-availability'),node('p',`${compass(p.az)} · ${degrees(p.alt)} up · ${degrees(p.az)} true azimuth`,'object-position'),node('p',discoveryNote(o),'object-fact'));detail.replaceChildren(hero||objectVisual(o),heading);
   const stats=node('dl',undefined,'dv-nav-stats');
   for(const [label,value] of [['ALTITUDE',degrees(p.alt)],['TRUE AZIMUTH',`${degrees(p.az)} ${compass(p.az)}`]]){const group=node('div');group.append(node('dt',label),node('dd',value));stats.append(group);}
-  const actions=node('div',undefined,'object-actions'),findButton=node('button',planner.planning?'⌖ Find in the live sky':'⌖ Find this object'),center=node('button','Show on sky map');findButton.id='find-selected';center.id='center-selected';findButton.type=center.type='button';findButton.disabled=o.id==='Sun';findButton.addEventListener('click',()=>{if(currentPointing?.alignment?.calibrated)startLiveGuidance();else openWalkthrough('capture');});center.addEventListener('click',()=>exploreSky({center:true}));actions.append(findButton,center);if(p.alt<=0||sun?.alt>-6){const plan=node('button','Plan another time');plan.type='button';plan.id='plan-selected';plan.addEventListener('click',()=>appHelpAction('plan'));actions.append(plan);}const kitLink=node('button','My eyepieces');kitLink.type='button';kitLink.id='object-kit-link';kitLink.addEventListener('click',()=>appHelpAction(equipment.current()?'kit':'telescope'));actions.append(kitLink);detail.append(actions);
+  const actions=node('div',undefined,'object-actions'),findButton=node('button',planner.planning?'⌖ Find in the live sky':'⌖ Find this object'),center=node('button','Show on sky map');findButton.id='find-selected';center.id='center-selected';findButton.type=center.type='button';findButton.disabled=o.id==='Sun';findButton.addEventListener('click',()=>{if(currentPointing?.alignment?.calibrated||experience.mode==='handheld')startLiveGuidance();else openWalkthrough('capture');});center.addEventListener('click',()=>exploreSky({center:true}));actions.append(findButton,center);if(p.alt<=0||sun?.alt>-6){const plan=node('button','Plan another time');plan.type='button';plan.id='plan-selected';plan.addEventListener('click',()=>appHelpAction('plan'));actions.append(plan);}const kitLink=node('button','My eyepieces');kitLink.type='button';kitLink.id='object-kit-link';kitLink.addEventListener('click',()=>appHelpAction(equipment.current()?'kit':'telescope'));actions.append(kitLink);detail.append(actions);
   const about=node('details',undefined,'dv-nav-about');about.dataset.detailKey='calculation';about.append(node('summary','Object notes & position details'));about.append(stats,node('p',o.note,'object-spoiler'));
   if(!o.body)about.append(node('p','Precessed J2000 catalogue position. Rounded coordinates; proper motion not applied. Suitable for exploration, not precision alignment.'));
   const advice=equipment.appendAdvice(detail,o,p.alt);advice.querySelector('details').dataset.detailKey='eyepiece';
@@ -147,7 +147,7 @@ const navigation=createNavigation({dialog,launch:$('launch'),stopCamera:()=>poin
  if(['finder','pointing','walkthrough'].includes(name)&&planner.planning)planner.now();
  if(name==='pointing')$('pointing-destination').textContent='Your destination: '+catalogue.find(o=>o.id===desiredTarget).name+'. Align on one known bright object, then return here to find your destination.';
  if(name==='finder'&&selected!==desiredTarget){selected=desiredTarget;if(positions.size)render();}
- if(name==='finder'){if(currentPointing?.alignment?.calibrated){haptics?.start();atlas?.follow();}else atlas?.centerTarget();}
+ if(name==='finder'){if(currentPointing?.alignment?.calibrated||currentPointing?.approximate){haptics?.start();atlas?.follow();}else atlas?.centerTarget();}
  if(name==='mission')mission.activate();if(name==='field'){field.activate();meteorEvents?.refresh();}else field.deactivate();
 }});
 locationUI=createLocation(({preservePointing=false}={})=>{if(!preservePointing){practice.stop();pointing.suspend('Observing location changed. Repeat alignment at this location.');}atlas.locationChanged({keepFollow:preservePointing});homeSky?.refresh(true);homeTonight?.locationChanged();homeTargets?.refresh(true);meteorEvents?.refresh();navigation.locationChanged();mission.locationChanged();field.locationChanged();planner.refresh();readyCheck?.refresh();nextTarget?.refresh();sightings?.refresh();if(!preservePointing)haptics?.reset();if(dialog.open)update();window.dispatchEvent(new Event('dvsky-location-changed'));});
@@ -213,9 +213,9 @@ function setTransition(text){$('guidance-transition-status').textContent=text;$(
 function updateHomeSession(state){
  if(!state?.alignment?.calibrated)setTransition('');
  const visible=!!state?.listening||!!state?.alignment?.calibrated;$('observing-session').hidden=!visible;if(!visible)return;
- const aligned=!!state.alignment?.calibrated,receiving=state.alignment?.fresh&&state.alignment?.sensorStatus==='receiving';
- $('observing-session-status').textContent=aligned?(receiving?'Your alignment is retained · live pointing sensors are on.':'Alignment retained · waiting for fresh phone readings.'):(receiving?'Sensors are on · next, centre and record one bright object.':'Pointing sensors are starting or waiting for readings.');
- $('observing-session-next').textContent=aligned?'Continue live guidance':'Next · finish one-object alignment';
+ const aligned=!!state.alignment?.calibrated,approximate=!!state.approximate,receiving=state.alignment?.fresh&&state.alignment?.sensorStatus==='receiving';
+ $('observing-session-status').textContent=approximate?'Handheld compass guidance · alignment optional; accuracy unverified.':aligned?(receiving?'Your alignment is retained · live pointing sensors are on.':'Alignment retained · waiting for fresh phone readings.'):(receiving?'Sensors are on · next, centre and record one bright object.':'Pointing sensors are starting or waiting for readings.');
+ $('observing-session-next').textContent=aligned||approximate?'Continue live guidance':'Next · finish one-object alignment';
 }
 function liveTargetUsable(id){
  try{const object=catalogue.find(o=>o.id===id);if(!object||id==='Sun')return false;const now=skyTime(),p=position(A,object,now),sun=position(A,catalogue.find(o=>o.id==='Sun'),now);return p.alt>0&&p.alt<=80&&sun.alt<=-6&&angle(skyVector(p),skyVector(sun))>=30;}catch{return false;}
@@ -230,8 +230,8 @@ function completeAlignment(result){
 }
 function syncHapticActivity(section){const finderActive=dialog.open&&(section?section==='finder':!$('finder-view').hidden),homeActive=!$('home-view').hidden&&!!homeSky?.guidedTarget&&homeSky.guidedTarget===selected;haptics?.activate(finderActive||homeActive);}
 function startLiveGuidance({pick=false}={}){
- navigation.batch(()=>{planner.now();if(!dialog.open)$('launch').click();else update();navigation.section('finder');});
- if(currentPointing?.alignment?.calibrated){atlas.follow();haptics.start();}
+ navigation.batch(()=>{planner.now();if($('pointing-mode').value==='handheld'&&!practice.active)pointing.startHandheld();if(!dialog.open)$('launch').click();else update();navigation.section('finder');});
+ if(currentPointing?.alignment?.calibrated||currentPointing?.approximate){atlas.follow();haptics.start();}
  if(pick){$('finder-target-picker').open=true;finderTargets?.refresh();revealReadyControl('finder-target-search');}
  else{$('finder-target-picker').open=false;revealReadyControl('finder-compass');$('finder-compass').scrollIntoView({block:'start'});}
 }
@@ -241,13 +241,13 @@ function pickFinderTarget(){
 function advanceFinder(){
  const state=currentPointing||{},reason=state.guidanceStatus;
  if(reason==='daylight'){appHelpAction('mission');return;}
- if(state.alignment?.calibrated){
+ if(state.alignment?.calibrated||state.approximate){
   if(['below-horizon','unsafe','overhead','live'].includes(reason)){pickFinderTarget();return;}
-  guidedPointing(null,'sensors');return;
+  guidedPointing(state.approximate?finder.mode:null,'sensors');return;
  }
  guidedPointing(finder.mode,'capture');
 }
-$('observing-session-next').addEventListener('click',()=>{if(currentPointing?.alignment?.calibrated)startLiveGuidance();else guidedPointing(null,'capture');});
+$('observing-session-next').addEventListener('click',()=>{if(currentPointing?.alignment?.calibrated||currentPointing?.approximate)startLiveGuidance();else guidedPointing(null,'capture');});
 $('pointing-return-target').addEventListener('click',()=>{selected=desiredTarget;startLiveGuidance();});
 $('observing-session-stop').addEventListener('click',()=>pointing.suspend('Pointing stopped. Enable sensors and align when you want to resume.'));
 
@@ -287,7 +287,7 @@ function appHelpAction(action){
  }
 }
 contextHelp=createContextHelp({act:appHelpAction,getState:()=>({pose:currentPointing,kit:equipment.current(),target:catalogue.find(o=>o.id===selected),position:livePositions.get(selected)})});
-walkthrough=createWalkthrough({site,isPractice:()=>practice.active,getPose:()=>currentPointing,getTarget:()=>catalogue.find(o=>o.id===desiredTarget),canUseTarget:()=>liveTargetUsable(desiredTarget),onLive:()=>{selected=desiredTarget;startLiveGuidance();},onPlan:()=>appHelpAction('mission'),onBrowse:()=>exploreSky(),onLeaveAlignment:()=>pointing.hideCamera(),onTargets:()=>finderTargets?.refresh(),onStep:()=>navigation.checkpoint(),onBack:()=>navigation.back()});
+walkthrough=createWalkthrough({site,isPractice:()=>practice.active,getPose:()=>currentPointing,getTarget:()=>catalogue.find(o=>o.id===desiredTarget),canUseTarget:()=>liveTargetUsable(desiredTarget),onLive:()=>{selected=desiredTarget;if(homeGuideSetup&&homeSky?.guidedTarget&&$('pointing-mode').value==='handheld'){homeGuideSetup=false;navigation.batch(()=>document.querySelector('#app-header [data-app-view=home]').click());pointing.startHandheld();pointing.refresh();homeSky.resumeGuidance();haptics.start();}else startLiveGuidance();},onPlan:()=>appHelpAction('mission'),onBrowse:()=>exploreSky(),onLeaveAlignment:()=>pointing.hideCamera(),onTargets:()=>finderTargets?.refresh(),onStep:()=>navigation.checkpoint(),onBack:()=>navigation.back()});
 
 function applyExperience({mode,source='initial'}){
  if(mode==='browse'){
@@ -301,7 +301,7 @@ function applyExperience({mode,source='initial'}){
 }
 experience=createExperience({onChange:applyExperience});
 applyExperience({mode:experience.mode});
-homeSky=createHomeSky({A,site,catalogue,compass:liveCompass,getPointing:()=>currentPointing,onTarget:id=>{homeGuideSetup=false;practice.stop();planner.now();selected=desiredTarget=id;setTransition('');update();syncHapticActivity();haptics.start();},onGuideSetup:()=>{homeGuideSetup=true;openWalkthrough();},onGuideChange:()=>{if(!homeSky?.guidedTarget)homeGuideSetup=false;syncHapticActivity();},onSetup:()=>guidedPointing('mounted','placement'),onMeteor:id=>meteorEvents?.open(id,{live:true})});
+homeSky=createHomeSky({A,site,catalogue,compass:liveCompass,getPointing:()=>currentPointing,onTarget:id=>{homeGuideSetup=false;practice.stop();planner.now();selected=desiredTarget=id;setTransition('');if($('pointing-mode').value==='handheld'){experience.set('handheld',{source:'guide'});pointing.startHandheld();}update();syncHapticActivity();haptics.start();},onGuideSetup:()=>{homeGuideSetup=true;pointing.beginAlignment();openWalkthrough();},onGuideMode:(mode,id)=>{experience.set(mode,{source:'guide'});setPointingMode(mode);selected=desiredTarget=id;if(mode==='handheld')pointing.startHandheld();pointing.refresh();syncHapticActivity();haptics.start();},onGuideChange:()=>{if(!homeSky?.guidedTarget)homeGuideSetup=false;syncHapticActivity();},onSetup:()=>guidedPointing('mounted','placement'),onMeteor:id=>meteorEvents?.open(id,{live:true})});
 $('atlas-card').open=false;$('atlas-card').querySelector('.atlas-kicker').textContent='OPTIONAL · PLANNING & PRACTICE CHART';document.querySelector('[data-nav-section=objects]').textContent='Targets & planning';
 const mainSkyButton=node('button','✧ Open the main live sky');mainSkyButton.id='navigator-home-sky';mainSkyButton.type='button';mainSkyButton.addEventListener('click',()=>exploreSky({center:true}));$('atlas-card').before(mainSkyButton);
 homeTonight=createHomeTonight({site,ensureForecast:()=>navigation.ensureForecast(),onForecast:()=>{$('nav-to-forecast').click();$('forecast-frame').contentWindow?.postMessage({type:'dvsky-weather-tonight'},location.origin);}});

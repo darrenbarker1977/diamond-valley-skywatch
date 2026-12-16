@@ -1,7 +1,7 @@
 export const EXPERIENCE_KEY='dvsky:experience:v1';
 export const EXPERIENCES=Object.freeze({
  browse:{label:'Browse & plan',start:'Open the sky & plan',help:'Forecasts, sky maps, targets and tours. No sensors or alignment needed.'},
- handheld:{label:'Handheld',start:'Set up handheld pointing',help:'Point the rear camera toward the sky. Enable sensors and align on one identified object for guidance.'},
+ handheld:{label:'Handheld',start:'Set up handheld pointing',help:'Point the rear camera toward the sky. Enable sensors for approximate guidance; alignment is optional for improved aim.'},
  mounted:{label:'Telescope',start:'Set up telescope guidance',help:'Secure the phone along your telescope tube, confirm placement and align on one identified object.'}
 });
 export function savedExperience(storage){
@@ -14,7 +14,7 @@ export function deviceTools(env){
   ['Compass & pointing',!env.isSecureContext?'Needs HTTPS. Browsing and planning remain available.':env.DeviceOrientationEvent?'This browser offers motion access, but working sensors, permission and fresh absolute compass readings are still required. Computers often supply no heading.':'Motion sensors are unavailable in this browser. Use north on the sky map; open this same site on a compatible phone for a physical compass.'],
   ['Location',env.navigator.geolocation?'Use precise location with permission, or search for any place. No location request is made by choosing a mode.':'Search for a place or enter coordinates; precise location is unavailable in this browser.'],
   ['Camera',env.isSecureContext&&env.navigator.mediaDevices?.getUserMedia?'An optional camera view can be requested during alignment. Permission is required.':'Camera access is unavailable here. It is optional; maps, forecasts and planning still work.'],
-  ['Vibration',typeof env.navigator.vibrate==='function'?'This browser offers vibration; the device or browser may still block pulses. Direction arrows remain available after alignment.':'Vibration is unavailable in this browser. Use the visual guidance arrows after alignment on a compatible phone.']
+  ['Vibration',typeof env.navigator.vibrate==='function'?'This browser offers vibration; the device or browser may still block pulses. Handheld arrows use real sensors without star alignment; telescope arrows require alignment.':'Vibration is unavailable in this browser. Use visual handheld guidance with fresh sensors on a compatible phone; telescope guidance needs alignment.']
  ];
 }
 export function createExperience({env=window,root=document,onChange=()=>{}}={}){

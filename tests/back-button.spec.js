@@ -1,6 +1,7 @@
 import {homeControl,headerControl} from './fixtures.js';
 import {test,expect} from './fixtures.js';
 test.use({serviceWorkers:'block'});
+test.afterEach(async({page},info)=>{if(info.status!==info.expectedStatus)await info.attach('navigation-state',{body:JSON.stringify(await page.evaluate(()=>({state:history.state,frame:document.getElementById('forecast-frame')?.dataset.loadedUrl,actual:document.getElementById('forecast-frame')?.contentWindow.location.href}))),contentType:'application/json'});});
 async function start(page,url='/'){await page.route('https://api.open-meteo.com/**',r=>r.abort());await page.goto(url);await expect(page.locator('#ready-check')).toBeAttached();}
 async function back(page){await page.goBack();}
 const state=page=>page.evaluate(()=>history.state?.['dvsky-navigation-v1']);
