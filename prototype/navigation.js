@@ -13,10 +13,10 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  }
  function mark(){for(const button of document.querySelectorAll('.dv-app-header button')){const active=dialog.open?button.hasAttribute('data-open-section'):button.dataset.appView===view;if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
  function route(){return {view:dialog.open?'navigator':view,underlay:view,section:dialog.open?sectionName:'objects',stage:dialog.open&&sectionName==='walkthrough'?getStage():null,layers:layers()};}
- function batch(action){const previous=applying;applying=true;try{return action();}finally{applying=previous;checkpoint();}}
+ function batch(action){const previous=applying;applying=true;try{return action();}finally{disclosures.baseline();forecastDisclosures?.baseline();applying=previous;checkpoint();}}
  function checkpoint(){if(!applying){const next=route();if(next.view==='home'&&next.layers.includes('home-guide')&&history.current.view!=='home')history.commit({...next,layers:next.layers.filter(x=>x!=='home-guide')});history.commit(next,{replace:history.current.layers.some(x=>['camera','scope','awake','compass','weather','home-sheet'].includes(x))});}}
  function section(name){
-  if(!replaying&&name!==sectionName)for(const layer of [...layers()].reverse())closeLayer(layer);
+  if(!replaying&&name!==sectionName)for(const layer of [...layers()].reverse())if(!layer.startsWith('detail:')&&!layer.startsWith('forecast-detail:'))closeLayer(layer);
   sectionName=name;onSection(name);
   for(const [id,wanted]of [['pointing','pointing'],['equipment','equipment']]){$(id).hidden=name!==wanted;$(id).open=name===wanted;}
   document.querySelector('.dv-nav-content').hidden=!['objects','finder'].includes(name);$('compact-guidance').hidden=name!=='objects';
@@ -37,7 +37,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
   view=name;
   // Close the Navigator only after its destination is known, so its close event
   // cannot add an intermediate Home entry while opening Forecast.
-  const wasApplying=applying;applying=true;for(const layer of [...layers()].reverse())closeLayer(layer);if(dialog.open)dialog.close();section('objects');
+  const wasApplying=applying;applying=true;for(const layer of [...layers()].reverse())if(!layer.startsWith('detail:')&&!layer.startsWith('forecast-detail:'))closeLayer(layer);if(dialog.open)dialog.close();section('objects');
   $('home-view').hidden=name!=='home';$('forecast-view').hidden=name!=='forecast';document.body.classList.remove('dv-app-navigator-mode');document.body.classList.toggle('dv-app-forecast-mode',name==='forecast');
   if(name==='forecast')ensureForecast();disclosures.baseline();forecastDisclosures?.baseline();mark();window.scrollTo(0,0);applying=wasApplying;checkpoint();
  }

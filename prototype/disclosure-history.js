@@ -5,8 +5,8 @@ export function createDisclosureHistory({root=document,prefix='detail:',active=(
  const idFor=node=>{if(!node.id)node.id=node.closest('#detail')&&node.dataset.detailKey?'dv-back-object-'+node.dataset.detailKey:'dv-back-detail-'+(++serial);return node.id;};
  const eligible=node=>node?.tagName==='DETAILS'&&!skip.has(node.id);
  const visible=node=>active()&&node?.isConnected&&!!node.getClientRects().length;
- function baseline(){for(const node of root.querySelectorAll('details'))if(eligible(node)){known.set(idFor(node),{node,open:node.open});if(!node.open)tracked.delete(node.id);}}
- function changed(node){if(!eligible(node)||!node.isConnected)return;const id=idFor(node),prior=known.get(id);known.set(id,{node,open:node.open});if(prior?.node===node&&prior.open===node.open)return;if(node.open&&visible(node))tracked.add(id);else tracked.delete(id);notify();}
+ function baseline(){tracked.clear();for(const node of root.querySelectorAll('details'))if(eligible(node)){known.set(idFor(node),{node,open:node.open});if(!node.open)tracked.delete(node.id);}}
+ function changed(node){if(!eligible(node)||!node.isConnected)return;const id=idFor(node),prior=known.get(id);known.set(id,{node,open:node.open});if(!prior||prior.node!==node){if(!node.open)tracked.delete(id);return;}if(prior.open===node.open)return;if(node.open&&visible(node))tracked.add(id);else tracked.delete(id);notify();}
  root.addEventListener('toggle',event=>changed(event.target),true);
  const observer=new MutationObserver(records=>{for(const r of records){if(r.type==='attributes')changed(r.target);else for(const n of r.addedNodes)if(n.nodeType===1){if(n.tagName==='DETAILS')changed(n);for(const d of n.querySelectorAll('details'))changed(d);}}});observer.observe(root.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
  baseline();

@@ -58,7 +58,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
   $('object-confirm-text').textContent=practiceMode()?' I am holding the phone still and assuming this practice reference. I have not identified this object in the daytime sky.':' I have positively identified this object and centred it (camera crosshair in my hand; low-power eyepiece on the telescope).';
   $('alignment-daylight').hidden=!isDaylight;
   if(!session.active||['unreliable','denied','unsupported'].includes(session.status)){
-   if(samples.length||model){samples=[];model=null;verified=false;$('alignment-feedback').textContent='Sensor continuity was lost. Repeat alignment.';}
+   if(samples.length||model){directHandheld=false;samples=[];model=null;verified=false;$('alignment-feedback').textContent='Sensor continuity was lost. Repeat alignment.';}
   }
   if(model&&session.now()-model.created>20*60000){samples=[];model=null;verified=false;$('alignment-feedback').textContent='Twenty-minute session expired. Repeat alignment and the check.';}
   const status=session.message;

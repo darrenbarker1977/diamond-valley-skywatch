@@ -34,7 +34,7 @@ export function createReadyCheck({A,site,getContext,getSnapshot,getAwake,onLocat
   else if(pose.listening)action('pointing','Check sensors',pointing('sensors'));
   else action('pointing',['denied','unsupported','unreliable'].includes(p.sensorStatus)?'Retry sensors':'Enable sensors',pointing('sensors',true));
   if(browsing)action('alignment','Alignment guide',pointing('alignment'));
-  else if(purpose==='handheld'&&!c.planning&&!wrongMode&&site.physicalConfirmed)action('alignment',p.calibrated?'Find a target':'Optional alignment',p.calibrated?onFind:pointing('alignment'));
+  else if(purpose==='handheld'&&!c.planning&&!wrongMode&&site.physicalConfirmed)action('alignment',p.calibrated?(p.fresh?'Find a target':'Resume sensor readings'):'Optional alignment',p.calibrated?(p.fresh?onFind:pointing('sensors')):pointing('alignment'));
   else if(c.planning)action('alignment','Set up live',pointing('alignment'));
   else if(!dark)action('alignment','Alignment help',pointing('daylight'));
   else if(!site.physicalConfirmed)action('alignment','Confirm location',pointing('location'));
