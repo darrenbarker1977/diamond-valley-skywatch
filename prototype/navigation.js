@@ -72,7 +72,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
   if(applying||syncing)return;const actual=layers(),prior=history.current.layers;if(JSON.stringify(actual)===JSON.stringify(prior)&&route().sheetTab===history.current.sheetTab)return;
   if(route().sheetTab!==history.current.sheetTab&&actual.includes('home-sheet')&&prior.includes('home-sheet')){history.commit(route());return;}
   const removed=prior.some(x=>!actual.includes(x)),added=actual.some(x=>!prior.includes(x));
-  if(removed&&!added&&prior.length-actual.length===1&&actual.every((x,i)=>x===prior[i])){syncing=history.back();if(syncing)return;}
+  if(removed&&!added&&actual.every((x,i)=>x===prior[i])){syncing=history.backTo(route());if(syncing)return;}
   const next=route();history.commit(next,{replace:removed});
  }
  window.addEventListener('popstate',()=>{syncing=false;});
