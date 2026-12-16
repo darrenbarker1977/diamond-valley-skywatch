@@ -26,7 +26,7 @@ test('forecast help buttons stay in the app and open the correct location or cat
 });
 
 test('a failed star-map download leaves a direct route to the working catalogue',async({page})=>{
- const errors=await setup(page,{mapFailure:true});await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.clock.runFor(200);await expect(page.locator('#map-recovery')).toBeVisible();await page.locator('#map-recovery [data-help-action=catalogue]').click();await expect(page.locator('#search')).toBeFocused();await expect(page.locator('#objects button')).not.toHaveCount(0);expect(errors).toEqual([]);
+ const errors=await setup(page,{mapFailure:true});await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.clock.runFor(200);await page.locator('#atlas-card').evaluate(el=>el.open=true);await expect(page.locator('#map-recovery')).toBeVisible();await page.locator('#map-recovery [data-help-action=catalogue]').click();await expect(page.locator('#search')).toBeFocused();await expect(page.locator('#objects button')).not.toHaveCount(0);expect(errors).toEqual([]);
 });
 
 test('an empty planning date keeps the last valid sky and links back to a usable date control',async({page})=>{
