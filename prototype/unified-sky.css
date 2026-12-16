@@ -1,0 +1,58 @@
+/* Two main pages; observing tools are drawers above the same sky. */
+#app-header nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#navigator{position:fixed!important;inset:auto 0 0!important;top:auto!important;margin:auto auto 0!important;width:min(760px,100%)!important;max-width:100%!important;height:auto!important;max-height:85svh!important;border:1px solid #4e727b!important;border-radius:25px 25px 0 0!important;padding:0!important;background:linear-gradient(145deg,#102c39,#071522)!important;overflow:auto!important;box-shadow:0 -20px 80px #0008!important;z-index:50!important}
+#navigator::backdrop{background:#020a1166;backdrop-filter:blur(3px)}
+#navigator .dv-nav-shell{padding:16px 19px 28px!important;min-height:0!important;max-width:none!important}
+#navigator .dv-nav-page-heading{display:flex!important;margin:0 0 12px!important;align-items:center}
+#navigator .dv-nav-page-heading h2{font:26px Georgia,serif;margin:6px 0}
+#navigator .dv-nav-page-heading .dv-nav-eyebrow{font-size:9px;letter-spacing:1.3px}
+#navigator #close{width:44px;min-height:44px;font-size:27px;border-radius:50%;border:1px solid #54727b;background:#102833}
+#navigator :is(.dv-nav-sections,.experience-bar,.dv-nav-toolbar,.dv-nav-explore,.dv-nav-footer,#expand){display:none!important}
+.sky-tool-selector{display:block;font-size:10px;text-transform:uppercase;letter-spacing:1.6px;color:#aac3cc;margin-bottom:14px}
+.sky-tool-selector select{display:block;width:100%;min-height:46px;background:#102a39;color:#d6e5e4;border:1px solid #476875;border-radius:13px;margin-top:7px;padding:8px 12px;font:14px system-ui;letter-spacing:0;text-transform:none}
+#navigator .dv-nav-content{display:block!important}
+#navigator .dv-nav-content[hidden]{display:none!important}
+#navigator .dv-nav-browser{max-width:none!important;width:100%!important}
+#navigator .dv-nav-browser> :is(.object-search-heading,#search,.dv-nav-filters,#object-library){display:none!important}
+#navigator #selected-panel{margin:0;border:0}#navigator #selected-panel>summary{font-size:18px;padding:12px 0}
+#navigator .dv-nav-detail{border:0;padding:0;background:transparent}
+#navigator .finder-view> :not(.finder-intro,.finder-kit,.finder-another,.finder-compass,.vibration-controls,.finder-notes){display:none!important}
+#navigator .finder-compass{height:auto!important;min-height:0!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+#navigator .finder-compass> :not(#seen-finder-slot,.finder-pulse-check,.pulse-intensity-panel){display:none!important}
+#navigator .finder-intro{padding:0}.finder-intro h3{font-size:24px}#finder-photo{max-width:110px}
+#navigator .finder-another,#navigator .finder-kit{margin:12px 0}
+.dv-home-sky-mode #observing-session{position:static!important;inset:auto!important;margin:12px 0}
+.dv-home-sky-mode .home-view-actions{position:absolute;right:12px;top:58px;display:flex;gap:7px;z-index:4!important}
+.home-view-actions button{min-height:42px;min-width:44px;border-radius:15px;background:#102937dc;color:#d1e2e2;border:1px solid #496875;font-size:11px;padding:7px 10px}
+#home-focus{font-size:23px;line-height:1}
+.home-live-camera{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;z-index:1}.home-live-camera[hidden]{display:none!important}
+.home-camera-active #home-sky-canvas{visibility:hidden}
+.home-camera-status{position:absolute;top:112px;left:14px;right:14px;font-size:10px;padding:8px;background:#071622d9;border-radius:10px;z-index:3!important;color:#cbdedc}
+.home-camera-status[hidden]{display:none!important}
+#home-sky-now{position:absolute;top:112px;left:50%;transform:translateX(-50%);border:1px solid #d7b883;background:#342c20;color:#f2dfb4;padding:8px 13px;border-radius:20px;font-size:11px;min-height:42px}
+#home-sky-now[hidden]{display:none!important}
+.sky-focus #app-header,.sky-focus #home-tonight{display:none!important}
+.sky-focus #home-view{height:100svh!important}.sky-focus #home-sky-slot{inset:0!important}
+.sky-focus .home-view-actions{top:14px!important}
+.home-target-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.home-target-actions button{min-height:42px;padding:7px 10px;border:1px solid #557a7b;background:#193a43;color:#cfe7de;border-radius:12px;font-size:11px}
+.home-target-actions button:disabled{opacity:.5}.home-guide-eyepiece{font-size:10px;color:#d6c18b;line-height:1.5}
+#home-guide-sighting-status{font-size:10px;line-height:1.4;color:#b9dacb}#home-guide-sighting-status:empty{display:none}
+
+.home-guide-panel{bottom:115px;max-height:calc(100% - 205px);right:65px}.home-guide-panel header strong{font-size:16px}
+.dv-home-sky-mode .home-sky-target{right:12px;display:grid;grid-template-columns:42px minmax(0,1fr) auto auto 30px;gap:4px 8px;max-height:90px;bottom:205px;align-items:center}
+.dv-home-sky-mode .home-sky-target[hidden]{display:none!important}.home-sky-target .home-sky-photo-host{grid-column:1;grid-row:1/span 2}.home-sky-target>strong{grid-column:2;grid-row:1}.home-sky-target>span:not(.home-sky-photo-host){grid-column:2;grid-row:2}
+.dv-home-sky-mode .home-sky-target>#home-sky-guide{grid-column:3}.dv-home-sky-mode .home-sky-target>#home-target-details{grid-column:4}.dv-home-sky-mode .home-sky-target>#home-sky-target-close{grid-column:5}
+.dv-home-sky-mode .home-sky-target>button{grid-row:1/span 2;min-height:44px;padding:7px;font-size:11px}
+#map-recommendation{position:absolute;top:115px;left:12px;right:12px;z-index:4;font-size:11px;background:#102936ee;border-radius:14px;padding:10px;border:1px solid #456b75}#map-recommendation[hidden]{display:none!important}#map-recommendation button{min-height:40px;font-size:11px}
+.dv-nav-night #navigator,.dv-nav-night .home-view-actions button,.dv-nav-night .sky-tool-selector select,.dv-nav-night .home-target-actions button{background:#170706!important;border-color:#773e31!important;color:#bc6653!important}.dv-nav-night .home-guide-eyepiece{color:#bc6653}
+@media(max-height:650px){.home-guide-panel{left:12px;right:auto;width:330px;bottom:75px;max-height:calc(100% - 95px)}#home-guide-status{max-height:40px;overflow:auto}.home-view-actions{top:12px!important}.home-guide-panel .home-guide-eyepiece{display:none}}
+
+#map-recovery{position:absolute;top:130px;left:12px;right:12px;z-index:6;background:#102936ed;padding:10px;border-radius:14px}#map-recovery[hidden]{display:none!important}
+
+#navigator .finder-intro{display:none!important}#navigator .sky-tool-selector{margin-top:2px}.home-motion-state{padding-right:110px;text-align:left;font-size:11px;line-height:1.5}.sky-focus .home-motion-state{top:65px}.finder-another{padding:12px;border:1px solid #365764;border-radius:16px;margin:12px 0}.finder-another h4{font-size:18px}
+
+#home-focus-night{display:none}.sky-focus #home-focus-night{display:block;position:absolute;top:64px;right:12px;min-height:42px;border-radius:15px;border:1px solid #496875;background:#102937dc;color:#d1e2e2;padding:7px 12px;font-size:11px;z-index:5}
+
+#navigator #night{font-size:0;min-width:42px;min-height:42px;border-radius:50%;padding:4px;border:1px solid #54727b;background:#102833;color:#c8dddd}#navigator #night:before{content:"☾";font-size:19px}#navigator #night[aria-pressed=true]{border-color:#b86450;color:#bc6653}#navigator .dv-nav-tools{display:flex;gap:7px;align-items:center}
+.home-live-sky:has(#home-guidance:not([hidden])) #map-recommendation{display:none!important}

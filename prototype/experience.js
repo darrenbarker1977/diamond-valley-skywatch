@@ -1,6 +1,6 @@
 export const EXPERIENCE_KEY='dvsky:experience:v1';
 export const EXPERIENCES=Object.freeze({
- browse:{label:'Browse & plan',start:'Open the sky & plan',help:'Forecasts, sky maps, targets and tours. No sensors or alignment needed.'},
+ browse:{label:'Browse & plan',start:'Set up pointing',help:'Forecasts, sky maps, targets and tours. No sensors or alignment needed.'},
  handheld:{label:'Handheld',start:'Set up handheld pointing',help:'Point the rear camera toward the sky. Enable sensors for approximate guidance; alignment is optional for improved aim.'},
  mounted:{label:'Telescope',start:'Set up telescope guidance',help:'Secure the phone along your telescope tube, confirm placement and align on one identified object.'}
 });
@@ -24,7 +24,7 @@ export function createExperience({env=window,root=document,onChange=()=>{}}={}){
   const choice=EXPERIENCES[mode];root.body.dataset.experience=mode;
   for(const button of root.querySelectorAll('button[data-experience]'))button.setAttribute('aria-pressed',String(button.dataset.experience===mode));
   $('experience-mode').value=mode;$('experience-home-note').textContent=choice.help;$('experience-note').textContent=mode==='browse'?'Explore the map manually and plan for any location. Live compass headings need a compatible device; pointing setup is optional.':choice.help+' Changing phone placement requires fresh alignment.';
-  const start=root.querySelector('.home-find-target');start.dataset.openSection=mode==='browse'?'objects':'walkthrough';start.querySelector('strong').textContent=choice.start;start.querySelector('small').textContent=mode==='browse'?'Any computer or phone · explore without setup':mode==='handheld'?'Your phone in hand · guided setup to the live sky':'Phone strapped to the scope · guided setup to the live sky';
+  const start=root.querySelector('.home-find-target');start.dataset.openSection='walkthrough';start.querySelector('strong').textContent=choice.start;start.querySelector('small').textContent=mode==='browse'?'Optional · choose handheld or telescope':mode==='handheld'?'Your phone in hand · guided setup to the live sky':'Phone strapped to the scope · guided setup to the live sky';
   $('experience-pointing-options').hidden=mode!=='browse';
  }
  function set(value,{source='picker'}={}){

@@ -21,6 +21,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: python tests/weather-cache.py
+      - name: One opening sky map, shared guidance and tool drawers
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/unified-sky.json
+        run: npx playwright test tests/unified-sky.spec.js --workers=2 --reporter=line,json --max-failures=3
       - name: Handheld sensors without alignment and mounted alignment gate
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/handheld-guidance.json

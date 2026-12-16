@@ -1,3 +1,4 @@
+import {openSkyTool,selectMapTarget} from './fixtures.js';
 import {headerControl} from './fixtures.js';
 // Only development tests generate orientation and camera samples.
 import {test,expect} from './fixtures.js';
@@ -6,10 +7,10 @@ test.beforeEach(async({page})=>{errors.set(page,[]);page.on('pageerror',e=>error
 test.afterEach(async({page})=>expect(errors.get(page)).toEqual([]));
 async function open(page){
  await page.addInitScript(()=>{for(const type of ['deviceorientationabsolute','deviceorientation'])window.addEventListener(type,e=>{if(e.isTrusted)e.stopImmediatePropagation();},true);Object.defineProperty(navigator,'vibrate',{configurable:true,value:()=>true});});
- await page.route('https://api.open-meteo.com/**',r=>r.abort());await page.clock.install({time:new Date('2026-10-27T03:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T03:00:10Z'));await page.goto('/');await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=finder]').click();
+ await page.route('https://api.open-meteo.com/**',r=>r.abort());await page.clock.install({time:new Date('2026-10-27T03:00:00Z')});await page.clock.pauseAt(new Date('2026-10-27T03:00:10Z'));await page.goto('/');await openSkyTool(page,'objects');await openSkyTool(page,'finder');
 }
 async function align(page,mode='handheld'){
- await page.locator('[data-nav-section=pointing]').click();await page.locator('#location-present').check();await page.locator('#pointing-mode').selectOption(mode);if(mode==='mounted')await page.locator('#mount-confirm').check();await page.locator('#enable-sensors').click();await page.locator('#alignment-target').selectOption('Polaris');
+ await openSkyTool(page,'pointing');await page.locator('#location-present').check();await page.locator('#pointing-mode').selectOption(mode);if(mode==='mounted')await page.locator('#mount-confirm').check();await page.locator('#enable-sensors').click();await page.locator('#alignment-target').selectOption('Polaris');
  const values=await page.evaluate(async mode=>{const {catalogue}=await import('/prototype/catalogue.js');const {position}=await import('/prototype/positions.js');const p=position(window.Astronomy,catalogue.find(o=>o.id==='Polaris'),new Date());return {absolute:true,alpha:-(p.az+23),beta:(mode==='mounted'?0:90)+p.alt,gamma:0};},mode);
  for(let i=0;i<12;i++){await page.evaluate(v=>{window.__guideSample=v;const e=new Event('deviceorientationabsolute');Object.assign(e,v);window.dispatchEvent(e);},values);await page.clock.runFor(100);}
  await page.evaluate(()=>{window.__guideTimer=setInterval(()=>{const e=new Event('deviceorientationabsolute');Object.assign(e,window.__guideSample);window.dispatchEvent(e);},50);});await page.locator('#object-confirm').check();await page.locator('#capture-alignment').click();
@@ -18,7 +19,7 @@ async function camera(page){await page.addInitScript(()=>{window.__liveStops=0;n
 test('The live window opens one visible guidance window with a direct setup route and one shared sky canvas',async({page})=>{
  await open(page);await expect(page.locator('#finder-compass')).toBeVisible();await expect(page.locator('#finder-map-slot #sky-canvas')).toBeVisible();await expect(page.locator('#sky-canvas')).toHaveCount(1);await expect(page.locator('#finder-view-badge')).toContainText('preview');await expect(page.locator('#finder-arrows')).toHaveAttribute('hidden');await expect(page.locator('#finder-primary')).toBeInViewport();
  await page.locator('#finder-primary').click();await expect(page.locator('#walkthrough-view')).toBeVisible();await expect(page.locator('#location-present')).toBeVisible();await expect(page.locator('#walk-destination')).toContainText('Moon');await page.locator('.walk-more>summary').click();await page.locator('#walk-preview').click();await expect(page.locator('#finder-name')).toHaveText('Moon');await expect(page.locator('#finder-compass')).toBeInViewport();
- await page.locator('#finder-window-close').click();await expect(page.locator('#home-sky-canvas')).toBeVisible();await expect(page.locator('#navigator')).toBeHidden();await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=finder]').click();await expect(page.locator('#finder-map-slot #sky-canvas')).toBeVisible();await expect(page.locator('#sky-canvas')).toHaveCount(1);
+ await page.locator('#finder-window-close').click();await expect(page.locator('#home-sky-canvas')).toBeVisible();await expect(page.locator('#navigator')).toBeHidden();await openSkyTool(page,'objects');await openSkyTool(page,'finder');await expect(page.locator('#finder-map-slot #sky-canvas')).toBeVisible();await expect(page.locator('#sky-canvas')).toHaveCount(1);
 });
 for(const mode of ['handheld','mounted'])test(`${mode} first-object alignment lands on the moving sky and overlaid arrows`,async({page},info)=>{
  await open(page);await align(page,mode);await expect(page.locator('#finder-live-stage')).toHaveAttribute('data-tracking','live');await expect(page.locator('#finder-map-slot #sky-canvas')).toBeVisible();await expect(page.locator('#finder-arrows')).toBeVisible();await expect(page.locator('#finder-reticle')).toBeVisible();await expect(page.locator('#finder-name')).toHaveText('Moon');await expect(page.locator('#finder-view-badge')).toHaveText('Live aligned sky');await expect(page.locator('#finder-primary')).toBeInViewport();

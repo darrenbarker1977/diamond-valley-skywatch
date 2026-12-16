@@ -1,6 +1,6 @@
 // Small, contextual recovery routes. No sensor, alignment or weather is invented.
 export function createContextHelp({act,getState}){
- const $=id=>document.getElementById(id),groups=[];
+ const $=id=>document.getElementById(id)||document.getElementById('home-'+id),groups=[];
  function group(id,anchor,items,when){
   const el=document.createElement('div');el.id=id;el.className='context-actions';el.hidden=true;
   for(const [label,action]of items){const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.helpAction=action;button.addEventListener('click',()=>act(action));el.append(button);}
