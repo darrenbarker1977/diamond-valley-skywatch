@@ -10,6 +10,6 @@ test('permanent entry loads shared Navigator assets and original forecast',async
  await page.goto('/');await expect(page).toHaveTitle('Barker After Dark · Diamond Valley');
  await (await headerControl(page,'#launch')).click();await page.locator('[data-nav-section=objects]').click();await page.locator('[data-nav-section=equipment]').click();await expect(page.locator('#kit-list')).toContainText('SVBONY');
  await page.locator('[data-nav-section=objects]').click();await expect(page.locator('#objects button')).toHaveCount(catalogue.length);await expect(page.locator('#detail h4')).toHaveText('Recommended eyepiece');
- await (await headerControl(page,'#nav-to-forecast')).click();const f=page.frameLocator('#forecast-frame');await expect(f.locator('#days .day')).toHaveCount(5);await expect(f.locator('#refresh')).toBeEnabled();await f.locator('#refresh').click();await expect(f.locator('#connection')).toContainText('Live');
+ await (await headerControl(page,'#nav-to-forecast')).click();const f=page.frameLocator('#forecast-frame');await expect(f.locator('#days .day')).toHaveCount(5);await expect(f.locator('#refresh')).toBeEnabled();await f.locator('#refresh').click();await expect(f.locator('#connection')).toContainText('Updated');
  expect(errors).toEqual([]);
 });

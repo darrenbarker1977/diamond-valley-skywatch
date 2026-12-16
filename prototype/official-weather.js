@@ -86,5 +86,5 @@ export function officialEvening(date,official,zone,now=Date.now()){
  let best=null;if(hourly){let run=[];for(let i=0;i<rows.length;i++){if(officialAssessment(rows[i]).usable){run.push(i);if(run.length>=2&&(!best||run.length>best.length))best=[...run];}else run=[];}}
  const cautioned=hourly?rows.some(r=>r.precipitation_probability>30||r.wind_gusts_10m>42||r.wind_speed_10m>35):night.windGust>42;
  const outlook=kind==='unknown'?'PENDING':kind==='poor'||cautioned?'SKIP':kind==='good'?'GREEN LIGHT':'MAYBE';
- return {rows:hourly?rows:null,night,condition,kind,best,outlook,issuedAt:hourly?rows[0].issuedAt:night.issuedAt,summary:night?.summary||condition,area:official.area,distanceKm:official.distanceKm};
+ return {rows:hourly?rows:null,matchedRows:rows,night,condition,kind,best,outlook,issuedAt:hourly?rows[0].issuedAt:night.issuedAt,summary:night?.summary||condition,area:official.area,distanceKm:official.distanceKm};
 }

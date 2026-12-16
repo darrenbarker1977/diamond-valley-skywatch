@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'forecast.html'
+      - 'prototype/official-weather.js'
+      - 'prototype/canadian-model.js'
       - 'scripts/update-weather.py'
       - '.github/workflows/local-weather.yml'
   schedule:
