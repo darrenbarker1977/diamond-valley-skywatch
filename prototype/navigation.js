@@ -77,9 +77,11 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
   if(removed&&!added&&actual.every((x,i)=>x===prior[i])){syncing=history.backTo(route());if(syncing)return;}
   const next=route();history.commit(next,{replace:removed});
  }
- window.addEventListener('popstate',()=>{syncing=false;});
+ // Session-history restoration can restore a hidden iframe after popstate.
+ // Reconcile its URL in the next task, after the browser finishes that restore.
+ window.addEventListener('popstate',()=>{syncing=false;setTimeout(()=>{if($('forecast-frame').dataset.loadedUrl)ensureForecast();},0);});
  new MutationObserver(syncLayers).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open','class','hidden']});
- $('forecast-frame').addEventListener('load',()=>{try{forecastDisclosures=createDisclosureHistory({root:$('forecast-frame').contentDocument,prefix:'forecast-detail:',active:()=>view==='forecast'&&!dialog.open,onChange:()=>syncLayers()});}catch{forecastDisclosures=null;}$('forecast-frame').contentWindow?.postMessage({type:'dvsky-weather-request'},location.origin);});
+ $('forecast-frame').addEventListener('load',()=>{const frame=$('forecast-frame');try{if(frame.dataset.loadedUrl&&frame.contentWindow.location.href!==forecastURL(frame.dataset.src)){ensureForecast();return;}}catch{}try{forecastDisclosures=createDisclosureHistory({root:$('forecast-frame').contentDocument,prefix:'forecast-detail:',active:()=>view==='forecast'&&!dialog.open,onChange:()=>syncLayers()});}catch{forecastDisclosures=null;}$('forecast-frame').contentWindow?.postMessage({type:'dvsky-weather-request'},location.origin);});
  for(const button of menus)button.addEventListener('click',()=>show(button.dataset.appView));
  for(const button of document.querySelectorAll('[data-open-section]'))if(button!==launch)button.addEventListener('click',()=>batch(()=>{if(!dialog.open)launch.click();section(button.dataset.openSection);mark();}));
  for(const button of document.querySelectorAll('[data-nav-section]'))button.addEventListener('click',()=>section(button.dataset.navSection));
