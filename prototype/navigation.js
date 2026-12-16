@@ -12,9 +12,9 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
   if(name.startsWith('detail:'))disclosures.close(name);else if(name.startsWith('forecast-detail:'))forecastDisclosures?.close(name);else if(name==='home-guide')$('home-guide-close')?.click();else if(name==='home-hours')$('home-tonight-open')?.click();else if(name==='home-sheet')$('home-sky-sheet')?.close();else if(name==='weather')$('forecast-reader')?.reader?.close();else if(name==='camera')stopCamera();else if(name==='scope')$('scope-exit').click();else if(name==='compass')$('phone-compass-dialog').close();else if(name==='sightings')$('seen-history').open=false;else if(name==='awake')$('screen-awake-info').open=false;
  }
  function mark(){for(const button of document.querySelectorAll('.dv-app-header button')){const active=dialog.open?button.hasAttribute('data-open-section'):button.dataset.appView===view;if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
- function route(){return {view:dialog.open?'navigator':view,underlay:view,section:dialog.open?sectionName:'objects',stage:dialog.open&&sectionName==='walkthrough'?getStage():null,layers:layers()};}
+ function route(){return {view:dialog.open?'navigator':view,underlay:view,section:dialog.open?sectionName:'objects',stage:dialog.open&&sectionName==='walkthrough'?getStage():null,layers:layers(),...($('home-sky-sheet')?.open?{sheetTab:$('home-sky-sheet').dataset.tab}:{})};}
  function batch(action){const previous=applying;applying=true;try{return action();}finally{disclosures.baseline();forecastDisclosures?.baseline();applying=previous;checkpoint();}}
- function checkpoint(){if(!applying){const next=route();if(next.view==='home'&&next.layers.includes('home-guide')&&history.current.view!=='home')history.commit({...next,layers:next.layers.filter(x=>x!=='home-guide')});history.commit(next,{replace:history.current.layers.some(x=>['camera','scope','awake','compass','weather','home-sheet'].includes(x))});}}
+ function checkpoint(){if(!applying){const next=route();if(next.view==='home'&&next.layers.includes('home-guide')&&history.current.view!=='home')history.commit({...next,layers:next.layers.filter(x=>x!=='home-guide')});history.commit(next,{replace:next.sheetTab===history.current.sheetTab&&history.current.layers.some(x=>['camera','scope','awake','compass','weather','home-sheet'].includes(x))});}}
  function section(name){
   if(!replaying&&name!==sectionName)for(const layer of [...layers()].reverse())if(!layer.startsWith('detail:')&&!layer.startsWith('forecast-detail:'))closeLayer(layer);
   sectionName=name;onSection(name);
@@ -54,6 +54,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
     section(target.section);if(target.section==='walkthrough'&&target.stage!==null)restoreStage(target.stage);
    }else show(target.view);
    }
+   if(target.sheetTab)$('home-sky-sheet')?.selectTab?.(target.sheetTab);
    for(const name of target.layers){
     if(isOpen(name))continue;
     if(name.startsWith('detail:'))disclosures.restore(name);else if(name.startsWith('forecast-detail:'))forecastDisclosures?.restore(name);else if(name==='home-guide')$('home-guidance')?.guide?.restore();else if(name==='home-hours')$('home-tonight-open')?.click();else if(name==='home-sheet'&&$('home-sky-sheet'))$('home-sky-sheet').showModal();else if(name==='weather'&&$('forecast-reader')?.reader?.date)$('forecast-reader').showModal();else if(name==='compass')$('phone-compass-dialog').showModal();
@@ -68,10 +69,11 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  }
  const history=createAppHistory({onRestore:replay});
  function syncLayers(){
-  if(applying||syncing)return;const actual=layers(),prior=history.current.layers;if(JSON.stringify(actual)===JSON.stringify(prior))return;
+  if(applying||syncing)return;const actual=layers(),prior=history.current.layers;if(JSON.stringify(actual)===JSON.stringify(prior)&&route().sheetTab===history.current.sheetTab)return;
+  if(route().sheetTab!==history.current.sheetTab&&actual.includes('home-sheet')&&prior.includes('home-sheet')){history.commit(route());return;}
   const removed=prior.some(x=>!actual.includes(x)),added=actual.some(x=>!prior.includes(x));
   if(removed&&!added&&prior.length-actual.length===1&&actual.every((x,i)=>x===prior[i])){syncing=history.back();if(syncing)return;}
-  history.commit({...history.current,layers:actual},{replace:removed});
+  const next=route();history.commit(next,{replace:removed});
  }
  window.addEventListener('popstate',()=>{syncing=false;});
  new MutationObserver(syncLayers).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open','class','hidden']});
@@ -84,7 +86,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  const height=()=>document.documentElement.style.setProperty('--app-header-height',$('app-header').getBoundingClientRect().height+'px');
  if(globalThis.ResizeObserver)new ResizeObserver(height).observe($('app-header'));height();
  applying=true;section('objects');applying=false;
- return {section,ensureForecast,checkpoint,batch,open(name){return batch(()=>{if(!dialog.open)launch.click();section(name);});},back:()=>history.back(),restore:()=>history.restore(),locationChanged(){const frame=$('forecast-frame');if(frame.dataset.loadedUrl)ensureForecast();}};
+ return {sheetChanged(){disclosures.baseline();checkpoint();},section,ensureForecast,checkpoint,batch,open(name){return batch(()=>{if(!dialog.open)launch.click();section(name);});},back:()=>history.back(),restore:()=>history.restore(),locationChanged(){const frame=$('forecast-frame');if(frame.dataset.loadedUrl)ensureForecast();}};
 }
 
 

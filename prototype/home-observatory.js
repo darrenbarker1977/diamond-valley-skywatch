@@ -23,10 +23,11 @@ export function createHomeObservatory({navigation,site,A,catalogue,sky,onMeteor}
  const follow=$('home-atlas-follow');follow.classList.add('home-tilt-button');stage.append(follow);
  const clock=$('home-clock');clock.classList.add('home-sky-clock');stage.append(clock);
  function tab(name){if(!['search','tonight','layers','tools','location'].includes(name))name='tonight';sheet.dataset.tab=name;for(const el of sheet.querySelectorAll('[data-sky-tab]')){const active=el.dataset.skyTab===name;el.setAttribute('aria-pressed',String(active));}for(const section of sheet.querySelectorAll(':scope>section'))section.hidden=section.id!=='home-sheet-'+name;}
+ sheet.selectTab=tab;
  function close({restoreFocus=true}={}){returnFocus=restoreFocus;if(sheet.open)sheet.close();}
  function open(name='tonight'){tab(name);if(!sheet.open){focus=document.activeElement;sheet.showModal();}navigation.checkpoint();}
  sheet.querySelector('#home-sheet-close').addEventListener('click',close);sheet.addEventListener('cancel',e=>{e.preventDefault();close();});sheet.addEventListener('close',()=>{if(returnFocus&&focus?.isConnected)focus.focus({preventScroll:true});returnFocus=true;});
- document.addEventListener('click',e=>{const trigger=e.target.closest('[data-home-sheet]');if(trigger)open(trigger.dataset.homeSheet);const t=e.target.closest('[data-sky-tab]');if(t)tab(t.dataset.skyTab);},false);
+ document.addEventListener('click',e=>{const trigger=e.target.closest('[data-home-sheet]');if(trigger)open(trigger.dataset.homeSheet);const t=e.target.closest('[data-sky-tab]');if(t){tab(t.dataset.skyTab);navigation.sheetChanged();}},false);
  sheet.addEventListener('click',e=>{if(e.target.closest('[data-open-section],[data-app-view],#home-target-browse,.home-target-select,.meteor-map-button'))close();},true);
  function search(){const q=$('home-map-search').value.trim(),results=$('home-map-search-results');results.replaceChildren();if(!q){$('home-map-search-status').textContent='Type a name or catalogue number. Tap an object on the map to identify it. Select an object, then tap Guide. Handheld arrows use fresh compass and tilt; telescope guidance requires one-object alignment.';return;}
  const list=catalogue.filter(o=>matches(o,q)),showers=searchShowers(q),now=new Date(),direction=p=>p.alt<=0?'Below your horizon now':['N','NE','E','SE','S','SW','W','NW'][Math.round(p.az/45)%8]+' · '+Math.round(p.alt)+'° up';

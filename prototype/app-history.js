@@ -5,10 +5,11 @@ const dynamicPanel=value=>typeof value==='string'&&/^(?:detail:|forecast-detail:
 export const homeRoute=()=>({view:'home',underlay:'home',section:'objects',stage:null,layers:[]});
 export function validRoute(value){
  if(!value||!['home','forecast','navigator'].includes(value.view)||!['home','forecast'].includes(value.underlay)||!sections.has(value.section)||!Array.isArray(value.layers)||value.layers.length>32||new Set(value.layers).size!==value.layers.length||value.layers.some(x=>!panels.has(x)&&!dynamicPanel(x)))return null;
+ if(value.sheetTab!==undefined&&(!value.layers.includes('home-sheet')||!['search','tonight','layers','tools','location'].includes(value.sheetTab)))return null;
  if(value.stage!==null&&(!Number.isInteger(value.stage)||value.stage<0||value.stage>4))return null;
  if(value.view!=='navigator'&&value.layers.some(x=>['scope','camera','sightings'].includes(x)))return null;
  if(value.layers.includes('scope')&&value.section!=='finder')return null;
- return {view:value.view,underlay:value.underlay,section:value.section,stage:value.stage,layers:[...value.layers]};
+ return {view:value.view,underlay:value.underlay,section:value.section,stage:value.stage,layers:[...value.layers],...(value.sheetTab?{sheetTab:value.sheetTab}:{})};
 }
 export function createAppHistory({env=window,onRestore=()=>{},initialRoute=homeRoute()}={}){
  const unpack=state=>{const x=state?.[HISTORY_KEY],route=validRoute(x?.route);return x?.version===1&&Number.isInteger(x.depth)&&x.depth>=0&&x.depth<1000000&&route?{route,depth:x.depth}:null;};
