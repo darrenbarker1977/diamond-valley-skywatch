@@ -1,3 +1,4 @@
+import {mountingGuide} from './mounting-guide.js?v=handheld-1';
 import {objectPhoto} from './object-cards.js?v=photos-1';
 // A view of the existing checked pointing session, never a second sensor engine.
 export function homeGuideView(state,id){
@@ -10,10 +11,10 @@ export function homeGuideView(state,id){
 export function createHomeGuidance({stage,getPose,onResume,onSetup,onMode=()=>{},onChange=()=>{}}){
  const root=document.createElement('section');root.id='home-guidance';root.hidden=true;root.setAttribute('aria-label','Target guidance on this sky');
  root.innerHTML='<div id="home-guide-arrows" hidden><span id="home-guide-reticle" aria-hidden="true">⊕</span><span id="home-guide-arrow" aria-hidden="true"><svg viewBox="0 0 48 48" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3"><path d="M24 40V8M10 22 24 8l14 14"/></svg></span></div><div class="home-guide-panel"><header><span id="home-guide-photo"></span><strong id="home-guide-name"></strong><button type="button" id="home-guide-close" aria-label="Stop guiding and explore this sky">×</button></header><div id="home-guide-movement" hidden><strong id="home-guide-horizontal"></strong><strong id="home-guide-vertical"></strong></div><p id="home-guide-status" role="status"></p><div class="home-guide-modes" role="group" aria-label="Pointing mode"><button type="button" data-home-guide-mode="handheld">Handheld</button><button type="button" data-home-guide-mode="mounted">On telescope</button></div><div class="home-guide-actions"><button type="button" id="home-guide-next">Set up pointing</button><button type="button" id="home-guide-pulses" aria-pressed="false">Pulses off</button></div><p id="home-guide-pulse-status"></p></div>';
- stage.append(root);let target=null;
+ const mountHelp=mountingGuide();mountHelp.id='home-mounting-guide';mountHelp.hidden=true;root.querySelector('.home-guide-modes').after(mountHelp);stage.append(root);let target=null,lastTarget=null;
  const $=id=>root.querySelector('#'+id),set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
  function paint(){
-  if(!target)return;const state=getPose(),view=homeGuideView(state,target.id);root.dataset.state=view.ready?'live':'setup';root.dataset.target=target.id;
+  if(!target)return;const state=getPose(),view=homeGuideView(state,target.id);mountHelp.hidden=state?.mode!=='mounted';root.dataset.state=view.ready?'live':'setup';root.dataset.target=target.id;
   for(const button of root.querySelectorAll('[data-home-guide-mode]'))button.setAttribute('aria-pressed',String(button.dataset.homeGuideMode===state?.mode));
   set('home-guide-name','Guide · '+target.name);set('home-guide-status',view.message);set('home-guide-next',view.action);
   $('home-guide-arrows').hidden=!view.ready;$('home-guide-movement').hidden=!view.ready;
@@ -28,5 +29,6 @@ export function createHomeGuidance({stage,getPose,onResume,onSetup,onMode=()=>{}
  $('home-guide-pulses').addEventListener('click',()=>{document.getElementById('finder-vibration-quick')?.click();paint();});
  new MutationObserver(paint).observe(document.getElementById('finder-vibration-quick'),{attributes:true,attributeFilter:['aria-pressed','disabled']});
  new MutationObserver(paint).observe(document.getElementById('vibration-window-status'),{childList:true,characterData:true,subtree:true});
- return {start(object){target=object;$('home-guide-photo').replaceChildren(objectPhoto(object,{decorative:true}));root.hidden=false;stage.classList.add('home-is-guiding');onResume(object.id);paint();onChange();},stop,paint,get targetId(){return target?.id||null;}};
+ root.guide={restore(){if(!lastTarget)return;target=lastTarget;root.hidden=false;stage.classList.add('home-is-guiding');paint();onChange();}};
+ return {start(object){target=lastTarget=object;$('home-guide-photo').replaceChildren(objectPhoto(object,{decorative:true}));root.hidden=false;stage.classList.add('home-is-guiding');onResume(object.id);paint();onChange();},stop,paint,get targetId(){return target?.id||null;}};
 }

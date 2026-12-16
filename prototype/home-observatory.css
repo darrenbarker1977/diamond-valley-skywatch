@@ -65,3 +65,5 @@
 .dv-home-sky-mode .home-live-sky .atlas-stage>#home-guidance{z-index:6}#home-guide-arrows{position:absolute;inset:0}.home-guide-panel{max-width:480px;box-sizing:border-box}.home-is-guiding #home-atlas-follow{display:none}
 
 .home-guide-modes{display:flex;gap:6px;margin:9px 0}.home-guide-modes button{min-height:44px;padding:7px 10px;font-size:10px;border-radius:12px;background:#0d2330;border:1px solid #476971;color:#cde0df}.home-guide-modes button[aria-pressed=true]{background:#254d48;border-color:#80baa7}.dv-nav-night .home-guide-modes button{background:#210907;color:#b96553;border-color:#70362a}
+
+.mounted-phone-guide{font-size:11px;line-height:1.55;margin:8px 0}.mounted-phone-guide[hidden]{display:none!important}.mounted-phone-guide summary{cursor:pointer;min-height:42px;display:flex;align-items:center;color:#c8ded9}.mounted-phone-guide svg{display:block;width:100%;max-width:320px;height:auto;margin:8px auto;color:#b4d9d0}.mounted-phone-guide ol{padding-left:20px}.mounted-phone-guide li{margin-bottom:8px}.dv-nav-night .mounted-phone-guide :is(svg,summary,li,p,strong){color:#b96553!important}

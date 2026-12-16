@@ -1,3 +1,4 @@
+import {mountingGuide} from './mounting-guide.js?v=handheld-1';
 import {objectVisual} from './object-cards.js?v=photos-1';
 import {site} from './location.js?v=location-1';
 import {OrientationSession} from './sensors.js';
@@ -5,6 +6,7 @@ import {skyVector,skyAngles,singleAlignment,alignedDirection,solveAlignment,vali
 import {easyTargets,easyObjects} from './easy-targets.js?v=catalogue-1';
 export function createPointing({A,catalogue,position,getSelected,getAlignmentEyepiece=()=>'',onTargetSelect=()=>{},onAligned=()=>{},onNext=()=>{},onPose=()=>{},getTimeContext=()=>({practice:false,instant:new Date()}),allowGuidance=()=>true,env=window}){
  const $=id=>document.getElementById(id);
+ const mountHelp=mountingGuide();mountHelp.id='pointing-mounting-guide';document.querySelector('.setup-tips').append(mountHelp);
  const alignmentPhoto=document.createElement('div');alignmentPhoto.id='alignment-target-photo';alignmentPhoto.hidden=true;$('alignment-target').after(alignmentPhoto);
  let directHandheld=false;
  let samples=[],model=null,verified=false,checkError=null,choices=[],cameraStream=null,cameraGeneration=0,cameraLive=false,isDaylight=false;
@@ -22,8 +24,8 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
   directHandheld=false;session.stop();stopCamera();$('pointing-setup').open=true;reset(message);paint();
  }
  function setup(){
-  const mounted=mode()==='mounted';
-  $('setup-help').textContent=mounted?'Strap the phone securely along the outside of the tube, screen facing out. Its physical top edge (opposite the charging port) must point toward the open end; keep its long edges parallel to the tube. Tighten the straps without obstructing movement. The guide uses that top-edge direction. Refit and start again if it slips.':'Hold the phone so its rear camera points at the sky. The aiming axis is out of the back of the phone, not the top of the screen. An optional camera crosshair can help you centre a bright object.';
+  const mounted=mode()==='mounted';mountHelp.hidden=!mounted;
+  $('setup-help').textContent=mounted?'Strap the phone securely along the outside of the tube, screen facing out. Its physical top edge (opposite the charging port) must point toward the open front / sky end, away from the mirror end. Keep its long edges parallel to the tube. Tighten the straps without obstructing movement. The guide uses that top-edge direction. Refit and start again if it slips.':'Hold the phone so its rear camera points at the sky. The aiming axis is out of the back of the phone, not the top of the screen. An optional camera crosshair can help you centre a bright object.';
   $('mount-confirm-label').hidden=!mounted;$('camera-tools').hidden=mounted||practiceMode();
  }
  function currentPositions(){const now=skyTime();return new Map(catalogue.map(o=>[o.id,position(A,o,now)]));}
@@ -89,7 +91,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
   const handheldGuide=directHandheld&&mode()==='handheld'&&!practiceMode(),approximate=handheldGuide&&!model;
   const quality=verified?'checked':model?.kind==='single'?'basic':model?'refined':null;
   let guidanceStatus=!session.active?'off':!model&&!approximate?'needs-alignment':'waiting',direction=approximate?'Handheld guidance uses fresh compass and tilt readings. Alignment is optional. '+session.message:!session.active?'Enable pointing sensors, then centre and record one identified bright object.':!model?'Sensors are on. Next, centre and record one bright object to align the phone.':'Waiting for fresh aligned sensor readings.',pose={ready:false},hapticPose={ready:false};
-  let mapPose={calibrated:!!model&&session.active,ready:false,message:model?'Waiting for fresh aligned sensor readings.':'Align on an identified object in Pointing.'};
+  let mapPose={calibrated:!!model&&session.active,approximate,ready:false,message:model?'Waiting for fresh aligned sensor readings.':'Align on an identified object in Pointing.'};
   if((model||approximate)&&session.active&&(!fresh||session.status!=='receiving')){guidanceStatus='stale';direction=model?'Alignment retained. Waiting for fresh sensor readings; guidance resumes when they return.':'Approximate handheld guidance paused. '+session.message;}
   if((model||approximate)&&fresh&&session.status==='receiving'){
    const recent=session.history.filter(s=>session.now()-s.time<400);
@@ -102,6 +104,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
     const result=guidance(current,p);
     if(sun.alt>-6&&!handheldGuide){guidanceStatus='daylight';direction='Alignment retained. Guidance is paused until after dusk.';}
     else if(target.id==='Sun'||angle(skyVector(p),skyVector(sun))<30){guidanceStatus='unsafe';direction='Choose a different target. Guidance is unavailable toward the Sun or within 30° of it.';}
+    else if(approximate&&Math.abs(current.alt)>80){guidanceStatus='overhead';direction='Point the rear camera toward the sky, away from straight up or down; left/right bearing is unreliable there.';mapPose={calibrated:false,approximate:true,ready:false,message:direction};}
     else if(result.blocked){guidanceStatus=p.alt<=0?'below-horizon':'overhead';direction=result.blocked+(approximate?' Choose another target; alignment is optional for handheld.':' Alignment is retained; choose another visible target.');}
     else if(!smooth){guidanceStatus='noisy';direction=(approximate?'Approximate handheld guidance. ':'Alignment retained. ')+'Move smoothly; guidance pauses for noisy or excessively fast readings.';}
     else{guidanceStatus='live';direction=approximate?`Approximate handheld · ${target.name}: ${result.text} Compass accuracy and magnetic offset are unverified; alignment is optional.${sun.alt>-6?' Calculated daylight position; this object may not be visible.':''}`:`${model.kind==='single'?'Basic one-target estimate · ':verified?'Checked alignment · ':'Two-target estimate · '}${target.name}: ${result.text}`;pose={ready:true,approximate,current,quality:approximate?'approximate':quality,...result};hapticPose={...pose};}
@@ -111,7 +114,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
   if(!site.physicalConfirmed){guidanceStatus='presence';direction='Confirm you are physically at this observing location before using live pointing.';pose={ready:false};hapticPose={ready:false,message:direction};mapPose={calibrated:false,ready:false,message:direction};}
   if(!allowGuidance()){guidanceStatus='planning';direction='Planned sky only. Return to Now and align before using live direction arrows.';pose={ready:false};hapticPose={ready:false,message:direction};mapPose={calibrated:false,ready:false,message:direction};}
   if(isDaylight&&!(handheldGuide&&site.physicalConfirmed)){guidanceStatus='daylight';direction='Daylight at this observing location. Alignment is paused until after dusk. Sky browsing and tour planning still work.';pose={ready:false};hapticPose={ready:false,message:direction};mapPose={calibrated:false,ready:false,message:direction};}
-  const next=$('pointing-next');let nextStep=!site.physicalConfirmed?'location':mode()==='mounted'&&!$('mount-confirm').checked?'placement':!session.active?'sensors':isDaylight&&!approximate?'daylight':!fresh||session.status!=='receiving'?'sensors':!model&&!approximate?'alignment':'guidance';
+  const next=$('pointing-next');let nextStep=!site.physicalConfirmed?'location':mode()==='mounted'&&!$('mount-confirm').checked?'placement':!session.active?'sensors':isDaylight&&!handheldGuide?'daylight':!fresh||session.status!=='receiving'?'sensors':!model&&!approximate?'alignment':'guidance';
   next.dataset.step=nextStep;next.disabled=session.status==='permission';next.textContent=nextStep==='location'?'Next · confirm this observing location':nextStep==='placement'?'Next · confirm phone placement':nextStep==='sensors'?(session.active?'Review sensor readings':'Next · enable pointing sensors'):nextStep==='daylight'?'Plan tonight · alignment starts after dusk':nextStep==='alignment'?'Next · centre and record one bright object':'Find target · live arrows & pulses';
   if(practiceMode()){direction='PRACTICE · '+direction;pose.practice=true;hapticPose.practice=true;mapPose.practice=true;}
   onPose({...pose,approximate,daylight:isDaylight,practice:practiceMode(),capture:{ready:!$('capture-alignment').disabled,reason:$('capture-readiness').textContent},guidanceStatus,map:mapPose,haptic:hapticPose,alignment:{calibrated:!!model,quality:verified?'checked':model?.kind==='single'?'basic':model?'refined':null,fresh:!!fresh,sensorStatus:session.status,mountedConfirmed:$('mount-confirm').checked},message:direction,listening:session.active||session.status==='permission',mode:mode()});
@@ -135,6 +138,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
  $('alignment-browse').addEventListener('click',()=>{document.querySelector('[data-nav-section=objects]').click();$('object-library').open=true;$('search').focus();});
  $('alignment-target').addEventListener('change',()=>{$('object-confirm').checked=false;if($('alignment-target').value)onTargetSelect($('alignment-target').value);identify();paint();});
  $('capture-alignment').addEventListener('click',()=>{
+  directHandheld=false;
   let accepted=false,completed=null;
   try {
    if(!session.active||session.status!=='receiving')throw Error('Enable fresh absolute sensor readings first.');

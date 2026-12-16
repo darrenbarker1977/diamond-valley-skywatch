@@ -243,7 +243,7 @@ function advanceFinder(){
  if(reason==='daylight'){appHelpAction('mission');return;}
  if(state.alignment?.calibrated||state.approximate){
   if(['below-horizon','unsafe','overhead','live'].includes(reason)){pickFinderTarget();return;}
-  guidedPointing(null,'sensors');return;
+  guidedPointing(state.approximate?finder.mode:null,'sensors');return;
  }
  guidedPointing(finder.mode,'capture');
 }
