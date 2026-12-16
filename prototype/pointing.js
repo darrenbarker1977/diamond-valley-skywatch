@@ -6,6 +6,7 @@ import {easyTargets,easyObjects} from './easy-targets.js?v=catalogue-1';
 export function createPointing({A,catalogue,position,getSelected,getAlignmentEyepiece=()=>'',onTargetSelect=()=>{},onAligned=()=>{},onNext=()=>{},onPose=()=>{},getTimeContext=()=>({practice:false,instant:new Date()}),allowGuidance=()=>true,env=window}){
  const $=id=>document.getElementById(id);
  const alignmentPhoto=document.createElement('div');alignmentPhoto.id='alignment-target-photo';alignmentPhoto.hidden=true;$('alignment-target').after(alignmentPhoto);
+ let directHandheld=false;
  let samples=[],model=null,verified=false,checkError=null,choices=[],cameraStream=null,cameraGeneration=0,cameraLive=false,isDaylight=false;
  const session=new OrientationSession(env,()=>paint());
  const mode=()=>practiceMode()?'handheld':$('pointing-mode').value;
@@ -18,7 +19,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
  }
  function stopCamera(){cameraGeneration++;if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;cameraLive=false;$('camera').srcObject=null;$('alignment-actions-home').append($('alignment-actions'));if($('camera-view').open)$('camera-view').close();$('camera-view').hidden=true;document.body.classList.remove('dv-camera-aiming');$('camera-toggle').setAttribute('aria-pressed','false');$('camera-toggle').textContent='Show rear-camera aiming view';$('camera-status').textContent='Camera off · nothing recorded or uploaded.';}
  function suspend(message='Sensors stopped. Enable again and repeat alignment before using arrows.'){
-  session.stop();stopCamera();$('pointing-setup').open=true;reset(message);paint();
+  directHandheld=false;session.stop();stopCamera();$('pointing-setup').open=true;reset(message);paint();
  }
  function setup(){
   const mounted=mode()==='mounted';
@@ -40,7 +41,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
    if(!choices.length){const text=daylight?'Available after dusk':available.length?'No matches · clear or change your search':'No suitable alignment objects right now';if(select.options[0]?.textContent!==text){const option=document.createElement('option');option.value='';option.textContent=text;select.replaceChildren(option);}$('object-confirm').checked=false;}
    $('easy-explanation').textContent=practiceMode()?'These objects suit your temporary night sky. Choose one to assume as the practice reference; do not try to find it in daylight.':daylight?'It is too bright for this beginner alignment. This list opens after dusk; daylight alignment is disabled. You can still search all observing targets below.':available.length?'Suggested for right now, not a weather report. Clouds, trees and buildings may hide them. Type a name to filter this list, then choose the object you can confidently identify.':'No suitable easy object is available for this step right now. Wait for another time; do not guess at a faint object.';
    $('alignment-search-status').textContent=daylight?'Alignment search is ready; matching choices become available after dusk.':!available.length?'No easy objects meet the height, Sun distance and alignment separation requirements right now.':choices.length?`${choices.length} available ${choices.length===1?'match':'matches'}. The selected object is shown below.`:'No available match. Try another name or clear the search. This list contains easy alignment objects, not every observing target.';
-   if(session.active&&!model&&select.value&&prior!==select.value)onTargetSelect(select.value);
+   if(session.active&&!model&&!directHandheld&&select.value&&prior!==select.value)onTargetSelect(select.value);
    identify();paint();
   }catch(e){choices=[];isDaylight=false;const option=document.createElement('option');option.value='';option.textContent='Alignment choices unavailable';$('alignment-target').replaceChildren(option);delete $('alignment-target').dataset.ids;$('identify-help').textContent='';$('object-confirm').checked=false;$('alignment-search-status').textContent='Sky calculations are unavailable. Try refreshing the page.';$('easy-explanation').textContent='Alignment suggestions unavailable: '+e.message;paint();}
  }
@@ -85,34 +86,35 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
   const cameraObject=choices.find(o=>o.id===$('alignment-target').value);
   $('camera-object').textContent=verified?'Alignment checked · you can find your target now':cameraObject?(stage?'Next optional alignment object: ':'Align on: ')+cameraObject.name:'No suitable alignment object selected';
   $('camera-readiness').textContent=isDaylight?'Daylight alignment is unavailable. Return after dusk.':verified?'Alignment checked. Choose Find my target now when ready.':!session.active?'Close camera to enable pointing sensors. '+session.message:!choices.length?'Close the camera and choose a suitable alignment object.':!cameraLive?'Opening the rear camera…':!fresh||session.status!=='receiving'?'Recording disabled: '+session.message:!stable?'Hold the phone steady until Record becomes available.':!$('object-confirm').checked?(stage?'Guidance is ready. Find your target now, or centre the next optional object and confirm it below.':'Centre the identified object on the crosshair, then tick the confirmation below.'):'Steady readings received. Tap Record while the object is centred.';
+  const handheldGuide=directHandheld&&mode()==='handheld'&&!practiceMode(),approximate=handheldGuide&&!model;
   const quality=verified?'checked':model?.kind==='single'?'basic':model?'refined':null;
-  let guidanceStatus=!session.active?'off':!model?'needs-alignment':'waiting',direction=!session.active?'Enable pointing sensors, then centre and record one identified bright object.':!model?'Sensors are on. Next, centre and record one bright object to align the phone.':'Waiting for fresh aligned sensor readings.',pose={ready:false},hapticPose={ready:false};
+  let guidanceStatus=!session.active?'off':!model&&!approximate?'needs-alignment':'waiting',direction=approximate?'Handheld guidance uses fresh compass and tilt readings. Alignment is optional. '+session.message:!session.active?'Enable pointing sensors, then centre and record one identified bright object.':!model?'Sensors are on. Next, centre and record one bright object to align the phone.':'Waiting for fresh aligned sensor readings.',pose={ready:false},hapticPose={ready:false};
   let mapPose={calibrated:!!model&&session.active,ready:false,message:model?'Waiting for fresh aligned sensor readings.':'Align on an identified object in Pointing.'};
-  if(model&&(!fresh||session.status!=='receiving')){guidanceStatus='stale';direction='Alignment retained. Waiting for fresh sensor readings; guidance resumes when they return.';}
-  if(model&&fresh&&session.status==='receiving'){
+  if((model||approximate)&&session.active&&(!fresh||session.status!=='receiving')){guidanceStatus='stale';direction=model?'Alignment retained. Waiting for fresh sensor readings; guidance resumes when they return.':'Approximate handheld guidance paused. '+session.message;}
+  if((model||approximate)&&fresh&&session.status==='receiving'){
    const recent=session.history.filter(s=>session.now()-s.time<400);
    // Guidance follows actual, smooth moving samples. Recording an alignment
    // still requires the separate one-second stableSample check above.
    let travel=0;const smooth=recent.length>=3&&recent.slice(1).every((sample,index)=>{const previous=recent[index],delta=angle(previous.vector,sample.vector),dt=sample.time-previous.time;travel+=delta;return dt>0&&delta/dt*1000<=90;})&&travel-angle(recent[0].vector,latest.vector)<=2;
    try {
-    const current=alignedDirection(model,latest.vector),now=skyTime(),target=getSelected(),p=position(A,target,now),sun=position(A,catalogue.find(o=>o.id==='Sun'),now);
-    mapPose={calibrated:true,ready:true,current};
+    const current=approximate?skyAngles(latest.vector):alignedDirection(model,latest.vector),now=skyTime(),target=getSelected(),p=position(A,target,now),sun=position(A,catalogue.find(o=>o.id==='Sun'),now);
+    mapPose={calibrated:!!model,approximate,ready:true,current};
     const result=guidance(current,p);
-    if(sun.alt>-6){guidanceStatus='daylight';direction='Alignment retained. Guidance is paused until after dusk.';}
+    if(sun.alt>-6&&!handheldGuide){guidanceStatus='daylight';direction='Alignment retained. Guidance is paused until after dusk.';}
     else if(target.id==='Sun'||angle(skyVector(p),skyVector(sun))<30){guidanceStatus='unsafe';direction='Choose a different target. Guidance is unavailable toward the Sun or within 30° of it.';}
-    else if(result.blocked){guidanceStatus=p.alt<=0?'below-horizon':'overhead';direction=result.blocked+' Alignment is retained; choose another visible target.';}
-    else if(!smooth){guidanceStatus='noisy';direction='Alignment retained. Move smoothly; guidance pauses for noisy or excessively fast readings.';}
-    else{guidanceStatus='live';direction=`${model.kind==='single'?'Basic one-target estimate · ':verified?'Checked alignment · ':'Two-target estimate · '}${target.name}: ${result.text}`;pose={ready:true,current,quality,...result};hapticPose={...pose};}
+    else if(result.blocked){guidanceStatus=p.alt<=0?'below-horizon':'overhead';direction=result.blocked+(approximate?' Choose another target; alignment is optional for handheld.':' Alignment is retained; choose another visible target.');}
+    else if(!smooth){guidanceStatus='noisy';direction=(approximate?'Approximate handheld guidance. ':'Alignment retained. ')+'Move smoothly; guidance pauses for noisy or excessively fast readings.';}
+    else{guidanceStatus='live';direction=approximate?`Approximate handheld · ${target.name}: ${result.text} Compass accuracy and magnetic offset are unverified; alignment is optional.${sun.alt>-6?' Calculated daylight position; this object may not be visible.':''}`:`${model.kind==='single'?'Basic one-target estimate · ':verified?'Checked alignment · ':'Two-target estimate · '}${target.name}: ${result.text}`;pose={ready:true,approximate,current,quality:approximate?'approximate':quality,...result};hapticPose={...pose};}
     if(!hapticPose.ready)hapticPose={ready:false,message:direction};
    }catch{guidanceStatus='calculation-error';direction='Aligned direction unavailable. Check the sky calculations or realign nearby.';hapticPose={ready:false,message:direction};mapPose={calibrated:!!model&&session.active,ready:false,message:direction};}
   }
   if(!site.physicalConfirmed){guidanceStatus='presence';direction='Confirm you are physically at this observing location before using live pointing.';pose={ready:false};hapticPose={ready:false,message:direction};mapPose={calibrated:false,ready:false,message:direction};}
   if(!allowGuidance()){guidanceStatus='planning';direction='Planned sky only. Return to Now and align before using live direction arrows.';pose={ready:false};hapticPose={ready:false,message:direction};mapPose={calibrated:false,ready:false,message:direction};}
-  if(isDaylight){guidanceStatus='daylight';direction='Daylight at this observing location. Alignment is paused until after dusk. Sky browsing and tour planning still work.';pose={ready:false};hapticPose={ready:false,message:direction};mapPose={calibrated:false,ready:false,message:direction};}
-  const next=$('pointing-next');let nextStep=!site.physicalConfirmed?'location':mode()==='mounted'&&!$('mount-confirm').checked?'placement':!session.active?'sensors':isDaylight?'daylight':!fresh||session.status!=='receiving'?'sensors':!model?'alignment':'guidance';
+  if(isDaylight&&!(handheldGuide&&site.physicalConfirmed)){guidanceStatus='daylight';direction='Daylight at this observing location. Alignment is paused until after dusk. Sky browsing and tour planning still work.';pose={ready:false};hapticPose={ready:false,message:direction};mapPose={calibrated:false,ready:false,message:direction};}
+  const next=$('pointing-next');let nextStep=!site.physicalConfirmed?'location':mode()==='mounted'&&!$('mount-confirm').checked?'placement':!session.active?'sensors':isDaylight&&!approximate?'daylight':!fresh||session.status!=='receiving'?'sensors':!model&&!approximate?'alignment':'guidance';
   next.dataset.step=nextStep;next.disabled=session.status==='permission';next.textContent=nextStep==='location'?'Next · confirm this observing location':nextStep==='placement'?'Next · confirm phone placement':nextStep==='sensors'?(session.active?'Review sensor readings':'Next · enable pointing sensors'):nextStep==='daylight'?'Plan tonight · alignment starts after dusk':nextStep==='alignment'?'Next · centre and record one bright object':'Find target · live arrows & pulses';
   if(practiceMode()){direction='PRACTICE · '+direction;pose.practice=true;hapticPose.practice=true;mapPose.practice=true;}
-  onPose({...pose,practice:practiceMode(),capture:{ready:!$('capture-alignment').disabled,reason:$('capture-readiness').textContent},guidanceStatus,map:mapPose,haptic:hapticPose,alignment:{calibrated:!!model,quality:verified?'checked':model?.kind==='single'?'basic':model?'refined':null,fresh:!!fresh,sensorStatus:session.status,mountedConfirmed:$('mount-confirm').checked},message:direction,listening:session.active||session.status==='permission',mode:mode()});
+  onPose({...pose,approximate,daylight:isDaylight,practice:practiceMode(),capture:{ready:!$('capture-alignment').disabled,reason:$('capture-readiness').textContent},guidanceStatus,map:mapPose,haptic:hapticPose,alignment:{calibrated:!!model,quality:verified?'checked':model?.kind==='single'?'basic':model?'refined':null,fresh:!!fresh,sensorStatus:session.status,mountedConfirmed:$('mount-confirm').checked},message:direction,listening:session.active||session.status==='permission',mode:mode()});
   $('guidance').textContent=direction;
   $('compact-guidance').textContent=session.active?direction:session.message+'. Open Pointing when you want to align.';
   document.querySelector('.dv-nav-alignment').hidden=verified;
@@ -120,8 +122,8 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
  }
  $('capture-fix').addEventListener('click',()=>{if(!site.physicalConfirmed)onNext('location');else if(mode()==='mounted'&&!$('mount-confirm').checked)onNext('placement');else if(!session.active||session.status!=='receiving'||!session.history.at(-1)||session.now()-session.history.at(-1).time>700)onNext('sensors');else if(isDaylight)onNext('daylight');else {const control=$(!$('alignment-target').value?'alignment-search':'object-confirm');control.focus();control.scrollIntoView({block:'center'});}});
  $('pointing-next').addEventListener('click',()=>onNext($('pointing-next').dataset.step));
- $('guidance').addEventListener('click',()=>onNext(model?'guidance':'capture'));
- $('enable-sensors').addEventListener('click',()=>{if(!allowGuidance()){$('alignment-feedback').textContent='Return to Now before enabling pointing. A planned sky cannot supply live guidance.';return;}if(!site.physicalConfirmed){$('alignment-feedback').textContent='Remote viewing only. Confirm that you are physically at this observing site before enabling pointing.';return;}reset();$('pointing-setup').dataset.autoCollapsed='false';session.start(mode());if($('alignment-target').value)onTargetSelect($('alignment-target').value);});
+ $('guidance').addEventListener('click',()=>onNext(model||directHandheld?'guidance':'capture'));
+ $('enable-sensors').addEventListener('click',()=>{directHandheld=false;if(!allowGuidance()){$('alignment-feedback').textContent='Return to Now before enabling pointing. A planned sky cannot supply live guidance.';return;}if(!site.physicalConfirmed){$('alignment-feedback').textContent='Remote viewing only. Confirm that you are physically at this observing site before enabling pointing.';return;}reset();$('pointing-setup').dataset.autoCollapsed='false';session.start(mode());if($('alignment-target').value)onTargetSelect($('alignment-target').value);});
  window.addEventListener('dvsky-presence-changed',()=>{if(!site.physicalConfirmed)suspend('Physical presence is not confirmed. Remote viewing remains available; pointing is off.');else paint();});
  $('stop-sensors').addEventListener('click',()=>suspend());
  $('reset-alignment').addEventListener('click',()=>reset());
@@ -179,6 +181,7 @@ export function createPointing({A,catalogue,position,getSelected,getAlignmentEye
  $('navigator').addEventListener('cancel',stopCamera);
  $('navigator').addEventListener('close',stopCamera);
  $('camera-tools').addEventListener('toggle',()=>{if(!$('camera-tools').open)stopCamera();});
- setup();refresh();return {refresh,paint,suspend,hideCamera:stopCamera};
+ function startHandheld(){if(mode()!=='handheld'||practiceMode())return false;directHandheld=true;if(!allowGuidance()||!site.physicalConfirmed){paint();return false;}if(!session.active&&session.status!=='permission')session.start('handheld');else paint();return true;}
+ setup();refresh();return {refresh,paint,suspend,startHandheld,beginAlignment(){directHandheld=false;paint();},hideCamera:stopCamera};
 }
 

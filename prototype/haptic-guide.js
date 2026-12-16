@@ -38,7 +38,7 @@ export function createHapticGuide({env=window,root=document}={}){
   if(!active||env.document.hidden||!pose?.ready){stop();text('Vibration paused · '+(!active?'Open Find target to use guidance.':env.document.hidden?'The app is hidden.':pose?.message||'Align on one identified object.'));return;}
   const band=warmth(pose.error);if(!band){stop();text('Vibration paused · no valid aligned distance.');return;}
   if(anchor===null)anchor=pose.error;else if(Math.abs(pose.error-anchor)>=1.5){trend=pose.error<anchor?'Getting closer · ':'Moving away · ';anchor=pose.error;}
-  text((pose.practice?'PRACTICE · pulses for assumed offsets · ':'Pulses requested · ')+trend+band.label);
+  text((pose.practice?'PRACTICE · pulses for assumed offsets · ':pose.approximate?'Approximate handheld pulses · ':'Pulses requested · ')+trend+(pose.approximate&&pose.error<=3?'Near the phone estimate; verify in the sky. Compass accuracy is unverified.':band.label));
   if(now()-last<band.interval)return;
   if(request(pulsePattern(band.pattern,level)))last=now();
  }

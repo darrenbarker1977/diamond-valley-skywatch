@@ -25,25 +25,25 @@ export function createFinder({onSetup,onMode,onStop,onSky,onAdvance,onPick,getKi
   pose(state){
    if(state.mode&&state.mode!==preferredMode){preferredMode=state.mode;modeUI();}
    $('finder-stop').disabled=!state.listening;for(const button of document.querySelectorAll('[data-finder-mode]'))button.disabled=!!state.practice&&button.dataset.finderMode==='mounted';
-   const ready=!!state.ready,aligned=!!state.alignment?.calibrated,quality=state.alignment?.quality||state.quality;
+   const approximate=!!state.approximate&&state.mode==='handheld',ready=!!state.ready,aligned=!!state.alignment?.calibrated,quality=state.alignment?.quality||state.quality;
    $('finder-arrows').hidden=!ready;$('finder-locked').hidden=ready;
    $('finder-compass').classList.toggle('is-ready',ready);set('finder-guide-text',state.message||'Enable sensors, then align on one identified object.');
    const level=quality==='basic'?'ONE-TARGET BASIC · ACCURACY UNVERIFIED':quality==='refined'?'TWO-TARGET REFINED · CHECK OPTIONAL':'CHECKED ALIGNMENT · LIVE SENSOR ESTIMATE';
-   set('finder-session',state.practice?'PRACTICE · ASSUMED ALIGNMENT · NOT TELESCOPE POINTING':aligned?(ready?'LIVE GUIDANCE · ':'ALIGNMENT RETAINED · PAUSED · ')+level:state.listening?'SENSORS ON · ONE OBJECT STILL NEEDED':'LIVE SKY · POINTING SETUP REQUIRED');
+   set('finder-session',state.practice?'PRACTICE · ASSUMED ALIGNMENT · NOT TELESCOPE POINTING':approximate?'APPROXIMATE HANDHELD · ALIGNMENT OPTIONAL':aligned?(ready?'LIVE GUIDANCE · ':'ALIGNMENT RETAINED · PAUSED · ')+level:state.listening?'SENSORS ON · ONE OBJECT STILL NEEDED':'LIVE SKY · POINTING SETUP REQUIRED');
    const reason=state.guidanceStatus;
-   const primary=reason==='daylight'?'Plan tonight · alignment after dusk':aligned?(['live','below-horizon','overhead','unsafe'].includes(reason)?'Choose a visible target':reason==='noisy'?'Check sensor readings':'Resume sensor readings'):reason==='presence'?'Confirm this observing location':!state.listening?'Set up sensors & one-object alignment':'Record one bright object · start finding';
+   const primary=reason==='daylight'?'Plan tonight · alignment after dusk':approximate?(ready?'Choose a visible target':reason==='presence'?'Confirm this observing location':'Review handheld sensors'):aligned?(['live','below-horizon','overhead','unsafe'].includes(reason)?'Choose a visible target':reason==='noisy'?'Check sensor readings':'Resume sensor readings'):reason==='presence'?'Confirm this observing location':!state.listening?'Set up sensors & one-object alignment':'Record one bright object · start finding';
    set('finder-primary',primary);
    $('finder-reticle').hidden=!ready;$('finder-turn-arrow').hidden=!ready||state.error<=3;
    if(ready){const x=state.azDelta*Math.cos((state.current?.alt||0)*Math.PI/180),y=state.altDelta;$('finder-turn-arrow').style.transform=`rotate(${Math.atan2(x,y)*180/Math.PI}deg)`;}
 
-   set('finder-state-title',aligned?(reason==='below-horizon'?'That target is below your horizon':reason==='overhead'?'Choose a target away from overhead':reason==='stale'?'Waiting for fresh readings':reason==='noisy'?'Move smoothly':reason==='unsafe'?'Choose another target':'Alignment retained · guidance paused'):reason==='daylight'?'Waiting for dusk':state.listening?'Sensors are on · align one object':'Start live pointing');
-   set('finder-state-help',aligned?(state.message||'Your alignment is retained. Follow the next step below.'):reason==='daylight'?'Browse or plan now; identify and record an alignment object after dusk.':state.listening?'Next, centre one bright object you can identify and tap Record. Sensor permission alone does not align the phone.':'Enable sensors, then centre and record one identified bright object. Guidance opens automatically after that.');
-   $('finder-setup').textContent=aligned?'Refine alignment · optional':preferredMode==='mounted'?'⌖ Align on telescope':'⌖ Align handheld';
+   set('finder-state-title',approximate?'Approximate handheld guidance':aligned?(reason==='below-horizon'?'That target is below your horizon':reason==='overhead'?'Choose a target away from overhead':reason==='stale'?'Waiting for fresh readings':reason==='noisy'?'Move smoothly':reason==='unsafe'?'Choose another target':'Alignment retained · guidance paused'):reason==='daylight'?'Waiting for dusk':state.listening?'Sensors are on · align one object':'Start live pointing');
+   set('finder-state-help',approximate?state.message:aligned?(state.message||'Your alignment is retained. Follow the next step below.'):reason==='daylight'?'Browse or plan now; identify and record an alignment object after dusk.':state.listening?'Next, centre one bright object you can identify and tap Record. Sensor permission alone does not align the phone.':'Enable sensors, then centre and record one identified bright object. Guidance opens automatically after that.');
+   $('finder-setup').textContent=aligned||approximate?'Refine alignment · optional':preferredMode==='mounted'?'⌖ Align on telescope':'⌖ Align handheld';
    $('finder-sky').textContent=aligned?'Explore full sky map':'Browse the sky map';
    if(!ready){set('finder-horizontal','');set('finder-vertical','');set('finder-error','');return;}
    set('finder-horizontal',Math.abs(state.azDelta)<2?'↔ Azimuth close':`${state.azDelta>0?'→ Right':'← Left'} ${Math.abs(state.azDelta).toFixed(1)}°`);
    set('finder-vertical',Math.abs(state.altDelta)<2?'↕ Height close':`${state.altDelta>0?'↑ Raise':'↓ Lower'} ${Math.abs(state.altDelta).toFixed(1)}°`);
-   set('finder-error',state.practice?(state.error<=3?'Practice reference reached · assumed, not a real lock':state.error.toFixed(1)+'° from the practice target'):state.error<=3?'Inside the coarse 3° estimate — confirm in the finder':`${state.error.toFixed(1)}° from the selected target`);
+   set('finder-error',approximate?`${Math.round(state.error)}° from phone estimate · compass accuracy unverified`:state.practice?(state.error<=3?'Practice reference reached · assumed, not a real lock':state.error.toFixed(1)+'° from the practice target'):state.error<=3?'Inside the coarse 3° estimate — confirm in the finder':`${state.error.toFixed(1)}° from the selected target`);
   },
   fail(){set('finder-destination','Sky calculation unavailable');set('finder-coordinates','');this.pose({ready:false,message:'No sky position or pointing direction will be substituted.'});}
  };
