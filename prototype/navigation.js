@@ -62,6 +62,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
     else if(name==='awake')$('screen-awake-info').open=true;
     // Camera access always needs a fresh explicit tap; Forward never requests it.
    }
+   for(const name of [...layers()].reverse())if(!target.layers.includes(name))closeLayer(name);
    mark();history.commit(route(),{replace:true});
   }finally{applying=false;replaying=false;}
  }
