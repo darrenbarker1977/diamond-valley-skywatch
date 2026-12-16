@@ -32,7 +32,7 @@ jobs:
       - name: Route and sensor continuity regression
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/route-continuity.json
-        run: npx playwright test tests/back-button.spec.js tests/field-ready.spec.js tests/field.spec.js tests/pointing.spec.js tests/sighting-weather.spec.js --grep 'shared target link|forecast location changes|Home stays a compact|forecast shortcut reuses|brief facts and eyepiece|phone follow stays enabled|Ready check takes|Seen it saves matching' --workers=2 --reporter=line,json --max-failures=4
+        run: npx playwright test tests/back-button.spec.js tests/field-ready.spec.js tests/field.spec.js tests/pointing.spec.js tests/sighting-weather.spec.js --grep 'shared target link|forecast location changes|Home stays a compact|forecast shortcut reuses|brief facts and eyepiece|phone follow stays enabled|Ready check takes|Seen it saves matching' --repeat-each=2 --workers=2 --reporter=line,json --max-failures=4
       - name: Guide a searched target on the opening sky
         id: home-guide
         env:

@@ -29,7 +29,8 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
  function loadForecast(url){const frame=$('forecast-frame');try{frame.contentWindow.location.replace(url);}catch{frame.src=url;}frame.dataset.loadedUrl=url;}
  function ensureForecast(){
   const frame=$('forecast-frame'),url=forecastURL(frame.dataset.src);frame.title=(new URL(url).searchParams.get('name')||'Diamond Valley')+' five-day stargazing forecast';
-  if(frame.dataset.loadedUrl!==url)loadForecast(url);
+  let actualURL='';try{actualURL=frame.contentWindow.location.href;}catch{}
+  if(frame.dataset.loadedUrl!==url||actualURL!==url)loadForecast(url);
   else{frame.contentWindow?.postMessage({type:'dvsky-weather-request'},location.origin);try{frame.contentWindow.dispatchEvent(new Event('focus'));}catch{}}
   return frame;
  }
@@ -64,6 +65,7 @@ export function createNavigation({dialog,launch,stopCamera,forecastURL,onSection
     // Camera access always needs a fresh explicit tap; Forward never requests it.
    }
    for(const name of [...layers()].reverse())if(!target.layers.includes(name))closeLayer(name);
+   if($('forecast-frame').dataset.loadedUrl)ensureForecast();
    mark();history.commit(route(),{replace:true});
   }finally{applying=false;replaying=false;}
  }
