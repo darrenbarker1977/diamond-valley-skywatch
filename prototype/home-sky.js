@@ -1,3 +1,4 @@
+import {createHomeGuidance} from './home-guidance.js?v=home-guide-1';
 import {objectPhoto} from './object-cards.js?v=photos-1';
 import {createSkyAtlas} from './sky-atlas.js?v=sky-open-1';
 import {positionFor} from './sky-position.js?v=catalogue-1';
@@ -5,7 +6,7 @@ import {localParts} from './observing-time.js?v=abt-1';
 
 // Home is always a real-time sky preview. It never manufactures an alignment
 // or passes uncalibrated compass readings into the telescope-guidance engine.
-export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onSetup,onMeteor=()=>{}}){
+export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onSetup,onGuideSetup=onSetup,onGuideChange=()=>{},onMeteor=()=>{}}){
  const $=id=>document.getElementById(id),home=$('home-view'),slot=$('home-sky-slot');
  const card=$('atlas-card').cloneNode(true),ids=new Set([card,...card.querySelectorAll('[id]')].map(el=>el.id).filter(Boolean));
  for(const el of [card,...card.querySelectorAll('*')]){
@@ -18,7 +19,7 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  const title=card.querySelector('#home-atlas-title'),h1=document.createElement('h1');h1.id=title.id;h1.textContent='Your sky. In motion.';title.replaceWith(h1);
  const canvas=card.querySelector('canvas');canvas.setAttribute('aria-label','Live sky preview. On a phone, point the rear camera toward the sky and turn or tilt the phone. Phone orientation is approximate until aligned. Use Manual map on a computer.');
  card.querySelector('#home-atlas-align').textContent='Align telescope';
- card.querySelector('.atlas-follow-guide').innerHTML='<summary>Phone view, permissions & accuracy</summary><p>Hold the phone upright and point its rear camera toward the sky. Turning and tilting the phone moves this calculated star view; camera video is not needed. Dragging does not disconnect live phone following. Pinch or use + and − to zoom.</p><p>Already-allowed sensors start automatically. If your browser requires permission, use Enable phone view once. In Chrome, check Settings → Site settings → Motion sensors if readings remain unavailable. Relative motion alone cannot provide north. A fresh absolute orientation sample is required.</p><p>Unaligned phone view uses the device’s north reference and can be offset by magnetic interference. It is labelled approximate. Telescope arrows and pulses still require the real one-object alignment in Navigator. Changing the selected place changes the calculated sky; confirm that place before using physical guidance.</p><p>Temporary sensor gaps pause the view and it resumes with fresh readings. No saved bearing or pretend sensor reading is shown as live. On a computer, use Manual map, direction buttons or keyboard arrows.</p>';
+ card.querySelector('.atlas-follow-guide').innerHTML='<summary>Phone view, permissions & accuracy</summary><p>Hold the phone upright and point its rear camera toward the sky. Turning and tilting the phone moves this calculated star view; camera video is not needed. Dragging does not disconnect live phone following. Pinch or use + and − to zoom.</p><p>Already-allowed sensors start automatically. If your browser requires permission, use Enable phone view once. In Chrome, check Settings → Site settings → Motion sensors if readings remain unavailable. Relative motion alone cannot provide north. A fresh absolute orientation sample is required.</p><p>Unaligned phone view uses the device’s north reference and can be offset by magnetic interference. It is labelled approximate. Tap Guide on a selected object to see arrows on this map after one-object alignment. Setup walks you through any missing steps and returns here. Changing the selected place changes the calculated sky; confirm that place before using physical guidance.</p><p>Temporary sensor gaps pause the view and it resumes with fresh readings. No saved bearing or pretend sensor reading is shown as live. On a computer, use Manual map, direction buttons or keyboard arrows.</p>';
  card.querySelector('.atlas-follow-guide').classList.replace('atlas-follow-guide','home-atlas-follow-guide');
  const manual=document.createElement('button');manual.type='button';manual.id='home-manual-map';manual.textContent='Manual map';card.querySelector('.atlas-follow-panel>div').append(manual);
  const mapHelp=card.querySelector('.atlas-options>p');mapHelp.textContent='Phone view follows orientation automatically where sensors are available. Manual map keeps browsing available without sensors. The current place and real time are shown below.';
@@ -43,24 +44,25 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  new MutationObserver(locationUI).observe($('location-status'),{childList:true,subtree:true,characterData:true});
  locationUI();
  const target=document.createElement('div');target.id='home-sky-target';target.className='home-sky-target';target.hidden=true;
- const targetPhoto=document.createElement('span');targetPhoto.className='home-sky-photo-host';let targetPhotoId='';const targetName=document.createElement('strong'),targetPlace=document.createElement('span'),targetButton=document.createElement('button');targetButton.type='button';targetButton.textContent='Guide';targetButton.setAttribute('aria-label','Open selected object guide in Navigator');const targetClose=document.createElement('button');targetClose.type='button';targetClose.id='home-sky-target-close';targetClose.textContent='×';targetClose.setAttribute('aria-label','Close selected object card');targetClose.addEventListener('click',()=>{target.hidden=true;});target.append(targetPhoto,targetName,targetPlace,targetButton,targetClose);card.querySelector('.atlas-follow-panel').after(target);
+ const targetPhoto=document.createElement('span');targetPhoto.className='home-sky-photo-host';let targetPhotoId='';const targetName=document.createElement('strong'),targetPlace=document.createElement('span'),targetButton=document.createElement('button');targetButton.type='button';targetButton.textContent='Guide';targetButton.id='home-sky-guide';targetButton.setAttribute('aria-label','Guide to the selected object on this sky');const targetClose=document.createElement('button');targetClose.type='button';targetClose.id='home-sky-target-close';targetClose.textContent='×';targetClose.setAttribute('aria-label','Close selected object card');targetClose.addEventListener('click',()=>{guide.stop();target.hidden=true;});target.append(targetPhoto,targetName,targetPlace,targetButton,targetClose);card.querySelector('.atlas-follow-panel').after(target);
+ const guide=createHomeGuidance({stage:card.querySelector('.atlas-stage'),getPose:getPointing,onResume:id=>{following=true;compass.ensure();onTarget(id);paint();},onSetup:onGuideSetup,onChange:()=>{if(!guide.targetId)target.hidden=false;onGuideChange();}});
  // Keep the existing controls, event handlers, mode choices and saved data.
  const dock=document.createElement('nav');dock.className='home-tool-dock';dock.setAttribute('aria-label','Observing tools');
  const oldActions=home.querySelector('.dv-app-cards');for(const button of [home.querySelector('.home-find-target'),...oldActions.querySelectorAll('button'),home.querySelector('.home-mission')])if(button&&!dock.contains(button))dock.append(button);
  oldActions.replaceWith(dock);home.querySelector('.experience-picker').after(dock);
  let positions=new Map(),selected='Moon',following=compass.phone&&compass.automatic,reading=compass.snapshot,lastSite='',updating=false,pointingStamp=-Infinity;
- const sky=createSkyAtlas({A,site,catalogue,prefix:'home-',phonePreview:true,onEventSelect:onMeteor,onPreviewToggle:enabled=>{following=enabled;if(enabled)compass.enable();paint();},onSelect:id=>{selected=id;target.hidden=false;renderTarget();refresh(true);}});
+ const sky=createSkyAtlas({A,site,catalogue,prefix:'home-',phonePreview:true,onEventSelect:onMeteor,onPreviewToggle:enabled=>{following=enabled;if(enabled)compass.enable();paint();},onSelect:id=>{guide.stop();selected=id;target.hidden=false;renderTarget();refresh(true);}});
  const visible=()=>!document.hidden&&!home.hidden;
  const motion=document.createElement('div');motion.id='home-motion-state';motion.className='home-motion-state';motion.setAttribute('role','status');card.querySelector('.atlas-stage').append(motion);
- function resumePhone(){if(compass.phone&&compass.automatic){following=true;compass.ensure();}refresh(true);}
+ function resumePhone(){if((getPointing()?.map?.calibrated&&!getPointing()?.practice)||(compass.phone&&compass.automatic)){following=true;compass.ensure();}refresh(true);}
  const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
  function renderTarget(){const o=catalogue.find(o=>o.id===selected),p=positions.get(selected);if(!o||!p)return;if(targetPhotoId!==o.id){const photo=objectPhoto(o,{decorative:true});targetPhoto.replaceChildren(photo);targetPhotoId=o.id;}targetName.textContent=o.name;targetPlace.textContent=o.id==='Sun'?'Sun · never aim an unfiltered telescope at it.':p.alt>0?`${Math.round(p.alt)}° up · calculated for ${site.label}`:'Below the selected location’s horizon';}
  function paint(){
-  if(!visible())return;
+  if(!visible())return;guide.paint();
   const pose=getPointing(),aligned=!!pose?.map?.calibrated&&!pose.practice;
   let ready=false,current=null,axes=null,kind='approximate',message='Waiting for real phone readings. Enable phone view if your browser needs a permission tap.';
   if(aligned){ready=performance.now()-pointingStamp<1500&&pose.map.ready===true&&Number.isFinite(pose.map.current?.az)&&Number.isFinite(pose.map.current?.alt);current=ready?pose.map.current:null;kind='aligned';message=ready?`Following your aligned ${pose.mode==='mounted'?'telescope':'phone'} · phone estimates, not telescope encoders.`:'Aligned view paused · '+(pose.map.message||'waiting for fresh checked readings.')+' It resumes automatically.';}
-  else if(reading?.fresh&&reading.current){ready=true;current=reading.current;axes=reading.axes;message=`Approximate phone view · sky for ${site.label}. Align in Navigator for telescope arrows and pulses.`;}
+  else if(reading?.fresh&&reading.current){ready=true;current=reading.current;axes=reading.axes;message=`Approximate phone view · sky for ${site.label}. Tap Guide on a selected object for alignment, arrows and optional pulses.`;}
   else if(reading?.fresh)message='Raise the rear camera toward the sky. Near straight up or down, a north bearing is undefined.';
   else if(reading?.status==='denied'||reading?.status==='unsupported')message=reading.message;
   else if(reading?.status==='paused')message='Phone view paused. Fresh readings will be used when you return.';
@@ -84,12 +86,12 @@ export function createHomeSky({A,site,catalogue,compass,getPointing,onTarget,onS
  }
  const unsubscribe=compass.subscribe(state=>{reading=state;paint();});
  manual.addEventListener('click',()=>{following=false;paint();sky.refresh();});
- $('home-atlas-align').addEventListener('click',onSetup);targetButton.addEventListener('click',()=>onTarget(selected));
+ $('home-atlas-align').addEventListener('click',onSetup);targetButton.addEventListener('click',()=>{const object=catalogue.find(o=>o.id===selected);if(!object)return;target.hidden=true;guide.start(object);});
  $('home-atlas-center').addEventListener('click',()=>{following=false;target.hidden=false;renderTarget();sky.centerTarget();paint();});
- new MutationObserver(()=>{if(visible()){card.open=true;resumePhone();}else compass.reference('top');}).observe(home,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>{if(visible()){card.open=true;resumePhone();}else compass.reference('top');onGuideChange();}).observe(home,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(visible())resumePhone();});window.addEventListener('pageshow',()=>{if(visible())resumePhone();});
  setInterval(()=>refresh(),10000);refresh(true);
- return {refresh,showMeteor(id){following=false;target.hidden=true;refresh(true);sky.centerEvent(id);card.open=true;$('home-sky-canvas').scrollIntoView({block:'center'});},pose(){pointingStamp=performance.now();paint();},select(id){if(!catalogue.some(o=>o.id===id))return;selected=id;following=false;target.hidden=false;refresh(true);sky.centerTarget();paint();},get following(){return following;},resume:resumePhone,unsubscribe};
+ return {refresh,showMeteor(id){guide.stop();following=false;target.hidden=true;refresh(true);sky.centerEvent(id);card.open=true;$('home-sky-canvas').scrollIntoView({block:'center'});},pose(){pointingStamp=performance.now();paint();},select(id){if(!catalogue.some(o=>o.id===id))return;guide.stop();selected=id;following=false;target.hidden=false;refresh(true);sky.centerTarget();paint();},get guidedTarget(){return guide.targetId;},resumeGuidance(){following=true;resumePhone();guide.paint();onGuideChange();},get following(){return following;},resume:resumePhone,unsubscribe};
 }
 
 

@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {homeGuideView} from '../prototype/home-guidance.js';
+const live={targetId:'Saturn',ready:true,map:{ready:true},alignment:{calibrated:true,quality:'basic'},current:{alt:30},azDelta:20,altDelta:10,error:22};
+test('Home arrows require the same target and the checked live alignment, never compass preview or practice',()=>{assert.equal(homeGuideView(live,'Saturn').ready,true);for(const state of [{...live,targetId:'Moon'},{...live,alignment:{calibrated:false}},{...live,map:{ready:false}},{...live,practice:true},{...live,ready:false},{...live,error:NaN}])assert.equal(homeGuideView(state,'Saturn').ready,false);});
+test('direction prompts and coarse arrival preserve the sensor estimate limits',()=>{const v=homeGuideView(live,'Saturn');assert.match(v.horizontal,/Right 20.0/);assert.match(v.vertical,/Raise 10.0/);assert.match(v.message,/unverified/);assert.match(homeGuideView({...live,error:2},'Saturn').message,/coarse 3°/);assert.equal(homeGuideView({...live,ready:false,message:'Waiting for fresh readings.'},'Saturn').message,'Waiting for fresh readings.');});
