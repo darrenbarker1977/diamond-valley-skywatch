@@ -83,3 +83,5 @@
 @media(max-height:650px){#home-guidance[data-controls=closed] .home-guide-panel{bottom:82px;max-width:430px}#home-guide-live-status{bottom:148px}#home-guide-arrows #home-guide-arrow{top:24%}#home-guide-arrows #home-guide-movement{top:57%;font-size:15px}}
 
 .home-is-guiding:has(#home-guidance[data-controls=closed]) .atlas-bearing{visibility:hidden}
+
+.dv-nav-night #home-guidance[data-controls=closed] .home-guide-panel{background:#170706ee}
