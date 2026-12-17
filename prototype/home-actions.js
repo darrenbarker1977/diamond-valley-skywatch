@@ -8,7 +8,7 @@ export function createHomeActions({sky,navigation,getSelected,getPose,isPractice
  $('home-guide-seen').addEventListener('click',()=>{$('seen-record').click();paint();});
  $('home-guide-another').addEventListener('click',()=>{if($('show-another').disabled){onFitted();$('fitted-panel').open=true;$('fitted-eyepiece').focus();}else $('show-another').click();});
  $('home-guide-details').addEventListener('click',onDetails);
- const feedback=document.createElement('p');feedback.id='home-guide-sighting-status';feedback.setAttribute('role','status');quick.after(feedback);panel.append($('finder-mission-next'),$('finder-mission-note'));
+ const feedback=document.createElement('p');feedback.id='home-guide-sighting-status';feedback.setAttribute('role','status');quick.after(feedback);$('home-guide-options').append($('finder-mission-next'),$('finder-mission-note'));
  function paint(){kit.textContent='Suggested eyepiece · '+$('finder-eyepiece').textContent;$('home-guide-seen').textContent=$('seen-record').textContent;$('home-guide-seen').disabled=$('seen-record').disabled;feedback.textContent=$('seen-feedback').textContent;$('home-guide-another').textContent=$('show-another').disabled?'Set fitted eyepiece':'Another · same eyepiece';}
  for(const id of ['finder-eyepiece','seen-record','seen-feedback','show-another'])new MutationObserver(paint).observe($(id),{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});paint();
  const viewTools=document.createElement('div');viewTools.className='home-view-actions';viewTools.innerHTML='<button type="button" id="home-focus" aria-pressed="false" aria-label="Expand the sky map">⛶</button><button type="button" id="home-camera" aria-pressed="false">Camera</button>';stage.append(viewTools);
