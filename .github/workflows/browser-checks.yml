@@ -31,7 +31,7 @@ jobs:
           - group: weather-and-clock
             suites: tests/forecast-confidence.spec.js tests/hourly-cloud.spec.js tests/forecast-reader.spec.js tests/hourly-temperatures.spec.js tests/home-tonight.spec.js tests/official-weather.spec.js tests/alberta-time.spec.js tests/astro-quality.spec.js tests/forecast-targets.spec.js
           - group: observing-and-saved-data
-            suites: tests/backup.spec.js tests/equipment.spec.js tests/barlow.spec.js tests/sighting-weather.spec.js tests/night-mission.spec.js tests/reference-photos.spec.js tests/field.spec.js tests/home-targets.spec.js tests/experience.spec.js
+            suites: tests/aircraft-id.spec.js tests/backup.spec.js tests/equipment.spec.js tests/barlow.spec.js tests/sighting-weather.spec.js tests/night-mission.spec.js tests/reference-photos.spec.js tests/field.spec.js tests/home-targets.spec.js tests/experience.spec.js
           - group: phone-and-screen
             suites: tests/compass.spec.js tests/screen-awake.spec.js
     steps:

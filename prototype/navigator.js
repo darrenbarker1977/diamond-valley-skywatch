@@ -1,3 +1,4 @@
+import {createAircraftId} from './aircraft-id.js?v=aircraft-1';
 import {createHomeObservatory} from './home-observatory.js?v=sky-open-1';
 import {createMeteorEvents} from './meteor-events.js?v=meteor-map-1';
 import {createHomeTargets} from './home-targets.js?v=sky-open-1';
@@ -44,7 +45,7 @@ let mapRecommendation=null,homeGuideSetup=false;
 let selected='Moon',desiredTarget='Moon',filter='all',timer,positions=new Map(),livePositions=new Map(),atlas=null,finder=null,planner=null,mission=null,locationUI=null,field=null,hops=null,lastDetail='',calculationTime=new Date();
 const A=globalThis.Astronomy;
 const equipment=createEquipment(()=>{homeTargets?.refresh(true);if(positions.size)render();pointing.refresh();mission?.refresh();nextTarget?.refresh();readyCheck?.refresh();});
-const pointing=createPointing({A,catalogue,position,getTimeContext:()=>practice?.context()||{practice:false,instant:new Date()},getSelected:()=>catalogue.find(o=>o.id===selected),getAlignmentEyepiece:()=>equipment.alignmentHint(),onTargetSelect:id=>{selected=id;if(positions.size)render();},onAligned:result=>completeAlignment(result),onNext:step=>{if(step==='guidance')startLiveGuidance();else if(step==='daylight')appHelpAction('mission');else guidedPointing(null,step,step==='sensors'&&!currentPointing?.listening);},allowGuidance:()=>!planner?.planning,onPose:state=>{currentPointing={...state,targetId:selected};homeSky?.pose();walkthrough?.update();updateHomeSession(state);atlas?.pose(state);finder?.pose(state);liveWindow?.pose(state);readyCheck?.pose(state);haptics?.pose(dialog.open||$('home-sky-sheet')?.open?{...state,haptic:{ready:false,message:'Guidance paused while tools are open.'}}:state);}});
+const pointing=createPointing({A,catalogue,position,getTimeContext:()=>practice?.context()||{practice:false,instant:new Date()},getSelected:()=>catalogue.find(o=>o.id===selected),getAlignmentEyepiece:()=>equipment.alignmentHint(),onTargetSelect:id=>{selected=id;if(positions.size)render();},onAligned:result=>completeAlignment(result),onNext:step=>{if(step==='guidance')startLiveGuidance();else if(step==='daylight')appHelpAction('mission');else guidedPointing(null,step,step==='sensors'&&!currentPointing?.listening);},allowGuidance:()=>!planner?.planning,onPose:state=>{currentPointing={...state,targetId:selected};homeSky?.pose();walkthrough?.update();updateHomeSession(state);atlas?.pose(state);finder?.pose(state);liveWindow?.pose(state);readyCheck?.pose(state);haptics?.pose(dialog.open||$('home-sky-sheet')?.open||document.getElementById('aircraft-id')?.open?{...state,haptic:{ready:false,message:'Guidance paused while tools are open.'}}:state);}});
 // One rendered atlas: every tool addresses the opening sky through this facade.
 atlas={update(){homeSky?.refresh(true);},pose(){},follow(){homeSky?.resume();return true;},centerTarget(){homeSky?.select(selected);},centerEvent(id){homeSky?.showMeteor(id);},showHop(ids){homeSky?.showHop(ids);},locationChanged(){homeSky?.refresh(true);},fail(){homeSky?.fail();},refresh(){homeSky?.refresh(true);}};
 function setPointingMode(mode){if($('pointing-mode').value!==mode){$('pointing-mode').value=mode;$('pointing-mode').dispatchEvent(new Event('change'));}}
@@ -316,6 +317,7 @@ homeTargets=createHomeTargets({A,site,getSnapshot:()=>mission?.snapshot,getKit:(
 meteorEvents=createMeteorEvents({A,site,getSnapshot:()=>mission?.snapshot,getContext:()=>planner.context(),onOpen:({live=false}={})=>{if(live)planner.now();navigation.open('field');},onWeather:()=>{document.querySelector('#app-header [data-app-view=forecast]').click();},onLocation:()=>openAppLocation('place'),onPlan:date=>{planner.plan(date,22*60);meteorEvents.refresh();},onMap:showMeteorMap});
 
 observatory=createHomeObservatory({navigation,site,A,catalogue,sky:homeSky,onMeteor:id=>{homeSky.showMeteor(id);}});
+createAircraftId({getSite:()=>site,onOpen:()=>observatory.close({restoreFocus:false})});
 contextHelp=createContextHelp({act:appHelpAction,getState:()=>({pose:currentPointing,kit:equipment.current(),target:catalogue.find(o=>o.id===selected),position:livePositions.get(selected)})});
 
 window.addEventListener('keydown',event=>{if(event.key==='Escape'&&dialog.open){event.preventDefault();dialog.close();}});
