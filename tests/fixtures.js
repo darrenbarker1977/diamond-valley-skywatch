@@ -56,3 +56,5 @@ export async function selectMapTarget(page,name,{details=true,guide=false}={}){
  if(await exact.count())await exact.first().click();else await page.locator('#home-map-search-results button').first().click();
  if(guide)await page.locator('#home-sky-guide').click();else if(details)await page.locator('#home-target-details').click();
 }
+
+export async function openGuideControls(page){const toggle=page.locator('#home-guide-toggle');if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')==='false')await toggle.click();}

@@ -66,3 +66,22 @@
 .sky-search-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:10px 0;font-size:12px}.sky-search-filters label:first-child{flex:1}.sky-search-filters select{display:block;width:100%;min-height:44px;margin-top:5px;background:#102b39;color:#cce0df;border:1px solid #456875;border-radius:12px;padding:7px 10px}
 
 #navigator .app-awake-tools{position:sticky;top:0;left:auto;bottom:auto;width:max-content;margin:0 0 12px;z-index:20}
+
+/* Guiding keeps the sky clear; details are an explicit, reversible choice. */
+#home-guidance[data-controls=closed] .home-guide-panel{left:12px;right:12px;bottom:125px;width:auto;max-width:520px;max-height:none;padding:6px 8px;border-radius:18px;background:#081c25d9;backdrop-filter:blur(4px)}
+#home-guide-options[hidden]{display:none!important}
+#home-guide-toggle{font:11px system-ui;width:auto;min-width:64px;padding:7px 10px;min-height:44px!important;white-space:nowrap}
+#home-guide-toggle[hidden]{display:none!important}
+#home-guidance[data-controls=closed] .home-guide-panel header strong{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home-guidance[data-controls=closed] #home-guide-photo .target-photo{width:28px;height:28px}
+#home-guide-arrows #home-guide-arrow{top:32%;z-index:1;transform-origin:center}
+#home-guide-arrows #home-guide-reticle{top:49%}
+#home-guide-arrows #home-guide-movement{position:absolute;top:59%;left:12px;right:12px;justify-content:center;gap:6px 16px;margin:0;font-size:18px;text-shadow:0 2px 5px #000,0 0 12px #000;pointer-events:none}
+#home-guide-live-status{position:absolute;left:14px;right:14px;bottom:192px;text-align:left;font-size:10px;color:#c5ddd4;text-shadow:0 1px 5px #000;pointer-events:none}
+#home-guide-live-status[hidden]{display:none!important}
+.dv-nav-night #home-guide-live-status,.dv-nav-night #home-guide-movement{color:#bc6653!important}
+@media(max-height:650px){#home-guidance[data-controls=closed] .home-guide-panel{bottom:82px;max-width:430px}#home-guide-live-status{bottom:148px}#home-guide-arrows #home-guide-arrow{top:24%}#home-guide-arrows #home-guide-movement{top:57%;font-size:15px}}
+
+.home-is-guiding:has(#home-guidance[data-controls=closed]) .atlas-bearing{visibility:hidden}
+
+.dv-nav-night #home-guidance[data-controls=closed] .home-guide-panel{background:#170706ee}
