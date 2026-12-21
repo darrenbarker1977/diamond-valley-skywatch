@@ -6,52 +6,52 @@
     "longitude": -114.25,
     "label": "Diamond Valley"
   },
-  "fetchedAt": "2026-12-21T02:19:55.991424+00:00",
+  "fetchedAt": "2026-12-21T09:12:47.585947+00:00",
   "sourceURL": "https://www.7timer.info/bin/api.pl?lon=-114.25&lat=50.68&product=astro&output=json&points=80",
   "forecast": {
     "product": "astro",
-    "init": "2026122018",
+    "init": "2026122100",
     "dataseries": [
       {
         "timepoint": 3,
         "cloudcover": 9,
         "seeing": 2,
-        "transparency": 2,
+        "transparency": 3,
         "lifted_index": 15,
-        "rh2m": 4,
-        "wind10m": {
-          "direction": "SE",
-          "speed": 2
-        },
-        "temp2m": -6,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 6,
-        "cloudcover": 9,
-        "seeing": 4,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 5,
+        "rh2m": 8,
         "wind10m": {
           "direction": "S",
           "speed": 2
         },
-        "temp2m": -8,
-        "prec_type": "none"
+        "temp2m": -9,
+        "prec_type": "snow"
+      },
+      {
+        "timepoint": 6,
+        "cloudcover": 9,
+        "seeing": 3,
+        "transparency": 8,
+        "lifted_index": 15,
+        "rh2m": 14,
+        "wind10m": {
+          "direction": "E",
+          "speed": 2
+        },
+        "temp2m": -9,
+        "prec_type": "snow"
       },
       {
         "timepoint": 9,
         "cloudcover": 9,
-        "seeing": 2,
+        "seeing": 3,
         "transparency": 8,
         "lifted_index": 15,
-        "rh2m": 13,
+        "rh2m": 15,
         "wind10m": {
-          "direction": "SE",
+          "direction": "N",
           "speed": 2
         },
-        "temp2m": -9,
+        "temp2m": -10,
         "prec_type": "snow"
       },
       {
@@ -62,10 +62,10 @@
         "lifted_index": 15,
         "rh2m": 14,
         "wind10m": {
-          "direction": "SE",
+          "direction": "N",
           "speed": 2
         },
-        "temp2m": -9,
+        "temp2m": -10,
         "prec_type": "snow"
       },
       {
@@ -74,79 +74,79 @@
         "seeing": 3,
         "transparency": 8,
         "lifted_index": 15,
-        "rh2m": 15,
+        "rh2m": 14,
         "wind10m": {
-          "direction": "NE",
-          "speed": 2
+          "direction": "NW",
+          "speed": 3
         },
-        "temp2m": -9,
+        "temp2m": -10,
         "prec_type": "snow"
       },
       {
         "timepoint": 18,
         "cloudcover": 9,
-        "seeing": 3,
+        "seeing": 2,
         "transparency": 8,
         "lifted_index": 15,
         "rh2m": 14,
         "wind10m": {
           "direction": "NW",
-          "speed": 2
+          "speed": 3
         },
-        "temp2m": -10,
+        "temp2m": -9,
         "prec_type": "snow"
       },
       {
         "timepoint": 21,
         "cloudcover": 9,
+        "seeing": 2,
+        "transparency": 7,
+        "lifted_index": 15,
+        "rh2m": 13,
+        "wind10m": {
+          "direction": "N",
+          "speed": 3
+        },
+        "temp2m": -9,
+        "prec_type": "snow"
+      },
+      {
+        "timepoint": 24,
+        "cloudcover": 9,
         "seeing": 3,
         "transparency": 8,
         "lifted_index": 15,
         "rh2m": 14,
         "wind10m": {
-          "direction": "NW",
+          "direction": "N",
           "speed": 3
         },
         "temp2m": -10,
         "prec_type": "snow"
       },
       {
-        "timepoint": 24,
-        "cloudcover": 9,
-        "seeing": 2,
-        "transparency": 8,
-        "lifted_index": 15,
-        "rh2m": 14,
-        "wind10m": {
-          "direction": "NW",
-          "speed": 3
-        },
-        "temp2m": -9,
-        "prec_type": "snow"
-      },
-      {
         "timepoint": 27,
         "cloudcover": 9,
-        "seeing": 2,
-        "transparency": 8,
-        "lifted_index": 15,
+        "seeing": 3,
+        "transparency": 7,
+        "lifted_index": 10,
         "rh2m": 14,
         "wind10m": {
           "direction": "NW",
           "speed": 3
         },
-        "temp2m": -9,
+        "temp2m": -10,
         "prec_type": "snow"
       },
       {
         "timepoint": 30,
         "cloudcover": 9,
         "seeing": 3,
-        "transparency": 7,
-        "lifted_index": 15,
+        "transparency": 8,
+        "lifted_index": 10,
         "rh2m": 14,
         "wind10m": {
-          "direction": "N",
+          "direction": "NW",
           "speed": 3
         },
         "temp2m": -10,
@@ -161,41 +161,13 @@
         "rh2m": 14,
         "wind10m": {
           "direction": "NW",
-          "speed": 3
+          "speed": 2
         },
-        "temp2m": -10,
+        "temp2m": -11,
         "prec_type": "snow"
       },
       {
         "timepoint": 36,
-        "cloudcover": 9,
-        "seeing": 3,
-        "transparency": 8,
-        "lifted_index": 10,
-        "rh2m": 14,
-        "wind10m": {
-          "direction": "NW",
-          "speed": 3
-        },
-        "temp2m": -10,
-        "prec_type": "snow"
-      },
-      {
-        "timepoint": 39,
-        "cloudcover": 9,
-        "seeing": 3,
-        "transparency": 7,
-        "lifted_index": 10,
-        "rh2m": 14,
-        "wind10m": {
-          "direction": "NW",
-          "speed": 2
-        },
-        "temp2m": -12,
-        "prec_type": "snow"
-      },
-      {
-        "timepoint": 42,
         "cloudcover": 9,
         "seeing": 5,
         "transparency": 4,
@@ -209,49 +181,49 @@
         "prec_type": "snow"
       },
       {
-        "timepoint": 45,
+        "timepoint": 39,
         "cloudcover": 9,
         "seeing": 6,
-        "transparency": 4,
+        "transparency": 3,
         "lifted_index": 15,
         "rh2m": 13,
         "wind10m": {
           "direction": "W",
           "speed": 2
         },
-        "temp2m": -16,
+        "temp2m": -18,
         "prec_type": "none"
       },
       {
-        "timepoint": 48,
+        "timepoint": 42,
         "cloudcover": 8,
         "seeing": 4,
         "transparency": 3,
-        "lifted_index": 15,
+        "lifted_index": 10,
         "rh2m": 12,
         "wind10m": {
-          "direction": "W",
+          "direction": "SW",
           "speed": 2
         },
         "temp2m": -11,
         "prec_type": "none"
       },
       {
-        "timepoint": 51,
-        "cloudcover": 4,
+        "timepoint": 45,
+        "cloudcover": 3,
         "seeing": 3,
         "transparency": 2,
-        "lifted_index": 10,
+        "lifted_index": 6,
         "rh2m": 12,
         "wind10m": {
           "direction": "S",
           "speed": 2
         },
-        "temp2m": -8,
+        "temp2m": -9,
         "prec_type": "none"
       },
       {
-        "timepoint": 54,
+        "timepoint": 48,
         "cloudcover": 3,
         "seeing": 7,
         "transparency": 2,
@@ -261,7 +233,35 @@
           "direction": "SW",
           "speed": 2
         },
-        "temp2m": -16,
+        "temp2m": -15,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 51,
+        "cloudcover": 1,
+        "seeing": 6,
+        "transparency": 2,
+        "lifted_index": 15,
+        "rh2m": 12,
+        "wind10m": {
+          "direction": "W",
+          "speed": 2
+        },
+        "temp2m": -17,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 54,
+        "cloudcover": 1,
+        "seeing": 6,
+        "transparency": 2,
+        "lifted_index": 15,
+        "rh2m": 11,
+        "wind10m": {
+          "direction": "W",
+          "speed": 2
+        },
+        "temp2m": -17,
         "prec_type": "none"
       },
       {
@@ -270,7 +270,7 @@
         "seeing": 6,
         "transparency": 2,
         "lifted_index": 15,
-        "rh2m": 12,
+        "rh2m": 11,
         "wind10m": {
           "direction": "W",
           "speed": 2
@@ -284,7 +284,7 @@
         "seeing": 6,
         "transparency": 2,
         "lifted_index": 15,
-        "rh2m": 12,
+        "rh2m": 11,
         "wind10m": {
           "direction": "W",
           "speed": 2
@@ -294,36 +294,8 @@
       },
       {
         "timepoint": 63,
-        "cloudcover": 1,
+        "cloudcover": 7,
         "seeing": 6,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 11,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -17,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 66,
-        "cloudcover": 1,
-        "seeing": 6,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 11,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -17,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 69,
-        "cloudcover": 6,
-        "seeing": 5,
         "transparency": 2,
         "lifted_index": 15,
         "rh2m": 11,
@@ -335,17 +307,45 @@
         "prec_type": "none"
       },
       {
-        "timepoint": 72,
+        "timepoint": 66,
+        "cloudcover": 7,
+        "seeing": 4,
+        "transparency": 2,
+        "lifted_index": 15,
+        "rh2m": 11,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": -10,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 69,
         "cloudcover": 6,
         "seeing": 4,
         "transparency": 2,
         "lifted_index": 15,
         "rh2m": 10,
         "wind10m": {
-          "direction": "W",
+          "direction": "SW",
           "speed": 2
         },
-        "temp2m": -10,
+        "temp2m": -5,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 72,
+        "cloudcover": 5,
+        "seeing": 6,
+        "transparency": 2,
+        "lifted_index": 15,
+        "rh2m": 11,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": -12,
         "prec_type": "none"
       }
     ]
