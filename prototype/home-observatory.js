@@ -42,5 +42,8 @@ export function createHomeObservatory({navigation,site,A,catalogue,sky,onMeteor}
  new MutationObserver(update).observe($('home-active-location'),{childList:true,subtree:true});update();
  new MutationObserver(()=>{document.body.classList.toggle('dv-home-sky-mode',!home.hidden);if(home.hidden)close();}).observe(home,{attributes:true,attributeFilter:['hidden']});document.body.classList.toggle('dv-home-sky-mode',!home.hidden);
  window.addEventListener('dvsky-location-changed',()=>{if(sheet.open&&sheet.dataset.tab==='location')close();});
+ // The sky begins below the actual forecast height, including larger text and zoom.
+ const forecastBar=$('home-tonight-open');
+ if(forecastBar)new ResizeObserver(()=>{const height=Math.ceil(forecastBar.getBoundingClientRect().height);if(height>0)home.style.setProperty('--home-forecast-height',height+'px');}).observe(forecastBar);
  return {open,close};
 }
