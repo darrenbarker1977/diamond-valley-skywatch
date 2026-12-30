@@ -6,19 +6,47 @@
     "longitude": -114.25,
     "label": "Diamond Valley"
   },
-  "fetchedAt": "2026-12-30T21:58:53.368546+00:00",
+  "fetchedAt": "2026-12-30T23:47:00.548956+00:00",
   "sourceURL": "https://www.7timer.info/bin/api.pl?lon=-114.25&lat=50.68&product=astro&output=json&points=80",
   "forecast": {
     "product": "astro",
-    "init": "2026123012",
+    "init": "2026123018",
     "dataseries": [
       {
         "timepoint": 3,
-        "cloudcover": 9,
+        "cloudcover": 8,
+        "seeing": 4,
+        "transparency": 2,
+        "lifted_index": 6,
+        "rh2m": 11,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": 0,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 6,
+        "cloudcover": 7,
+        "seeing": 5,
+        "transparency": 2,
+        "lifted_index": 6,
+        "rh2m": 12,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": -3,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 9,
+        "cloudcover": 6,
         "seeing": 5,
         "transparency": 2,
         "lifted_index": 15,
-        "rh2m": 11,
+        "rh2m": 12,
         "wind10m": {
           "direction": "SW",
           "speed": 2
@@ -27,96 +55,54 @@
         "prec_type": "none"
       },
       {
-        "timepoint": 6,
-        "cloudcover": 9,
-        "seeing": 4,
-        "transparency": 2,
-        "lifted_index": 10,
-        "rh2m": 11,
-        "wind10m": {
-          "direction": "SW",
-          "speed": 2
-        },
-        "temp2m": -2,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 9,
-        "cloudcover": 9,
-        "seeing": 4,
-        "transparency": 2,
-        "lifted_index": 6,
-        "rh2m": 11,
-        "wind10m": {
-          "direction": "S",
-          "speed": 2
-        },
-        "temp2m": -1,
-        "prec_type": "none"
-      },
-      {
         "timepoint": 12,
-        "cloudcover": 9,
+        "cloudcover": 8,
         "seeing": 6,
         "transparency": 2,
-        "lifted_index": 10,
+        "lifted_index": 15,
         "rh2m": 12,
         "wind10m": {
           "direction": "SW",
           "speed": 2
         },
-        "temp2m": -5,
+        "temp2m": -7,
         "prec_type": "none"
       },
       {
         "timepoint": 15,
-        "cloudcover": 3,
-        "seeing": 5,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 12,
-        "wind10m": {
-          "direction": "SW",
-          "speed": 2
-        },
-        "temp2m": -7,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 18,
-        "cloudcover": 6,
-        "seeing": 6,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 12,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -7,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 21,
         "cloudcover": 9,
         "seeing": 5,
         "transparency": 2,
         "lifted_index": 15,
         "rh2m": 13,
         "wind10m": {
-          "direction": "W",
+          "direction": "SW",
           "speed": 2
         },
-        "temp2m": -5,
+        "temp2m": -4,
         "prec_type": "none"
       },
       {
-        "timepoint": 24,
+        "timepoint": 18,
         "cloudcover": 9,
         "seeing": 4,
-        "transparency": 4,
-        "lifted_index": 15,
-        "rh2m": 14,
+        "transparency": 2,
+        "lifted_index": 6,
+        "rh2m": 11,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": -4,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 21,
+        "cloudcover": 7,
+        "seeing": 6,
+        "transparency": 2,
+        "lifted_index": 6,
+        "rh2m": 10,
         "wind10m": {
           "direction": "NW",
           "speed": 2
@@ -125,68 +111,54 @@
         "prec_type": "none"
       },
       {
-        "timepoint": 27,
-        "cloudcover": 9,
-        "seeing": 4,
-        "transparency": 3,
-        "lifted_index": 6,
-        "rh2m": 13,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -5,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 30,
-        "cloudcover": 9,
+        "timepoint": 24,
+        "cloudcover": 8,
         "seeing": 3,
         "transparency": 3,
         "lifted_index": 6,
-        "rh2m": 13,
+        "rh2m": 12,
         "wind10m": {
-          "direction": "NE",
-          "speed": 2
-        },
-        "temp2m": -3,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 33,
-        "cloudcover": 9,
-        "seeing": 3,
-        "transparency": 2,
-        "lifted_index": 6,
-        "rh2m": 13,
-        "wind10m": {
-          "direction": "E",
+          "direction": "N",
           "speed": 2
         },
         "temp2m": -1,
         "prec_type": "none"
       },
       {
-        "timepoint": 36,
+        "timepoint": 27,
         "cloudcover": 9,
-        "seeing": 6,
+        "seeing": 4,
         "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 13,
+        "lifted_index": 2,
+        "rh2m": 12,
         "wind10m": {
           "direction": "S",
           "speed": 2
         },
-        "temp2m": -8,
+        "temp2m": -1,
         "prec_type": "none"
       },
       {
-        "timepoint": 39,
-        "cloudcover": 3,
+        "timepoint": 30,
+        "cloudcover": 9,
+        "seeing": 6,
+        "transparency": 2,
+        "lifted_index": 6,
+        "rh2m": 10,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": -5,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 33,
+        "cloudcover": 2,
         "seeing": 6,
         "transparency": 2,
         "lifted_index": 15,
-        "rh2m": 13,
+        "rh2m": 12,
         "wind10m": {
           "direction": "W",
           "speed": 2
@@ -195,12 +167,40 @@
         "prec_type": "none"
       },
       {
-        "timepoint": 42,
+        "timepoint": 36,
+        "cloudcover": 2,
+        "seeing": 6,
+        "transparency": 3,
+        "lifted_index": 15,
+        "rh2m": 13,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": -11,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 39,
         "cloudcover": 2,
         "seeing": 6,
         "transparency": 2,
         "lifted_index": 15,
-        "rh2m": 13,
+        "rh2m": 12,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": -10,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 42,
+        "cloudcover": 2,
+        "seeing": 5,
+        "transparency": 2,
+        "lifted_index": 15,
+        "rh2m": 11,
         "wind10m": {
           "direction": "W",
           "speed": 2
@@ -210,11 +210,11 @@
       },
       {
         "timepoint": 45,
-        "cloudcover": 2,
+        "cloudcover": 3,
         "seeing": 6,
         "transparency": 2,
         "lifted_index": 15,
-        "rh2m": 13,
+        "rh2m": 11,
         "wind10m": {
           "direction": "W",
           "speed": 2
@@ -224,39 +224,11 @@
       },
       {
         "timepoint": 48,
-        "cloudcover": 2,
-        "seeing": 6,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 12,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -12,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 51,
-        "cloudcover": 7,
-        "seeing": 6,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 12,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -11,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 54,
-        "cloudcover": 8,
+        "cloudcover": 4,
         "seeing": 4,
         "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 12,
+        "lifted_index": 10,
+        "rh2m": 11,
         "wind10m": {
           "direction": "W",
           "speed": 2
@@ -265,22 +237,22 @@
         "prec_type": "none"
       },
       {
-        "timepoint": 57,
-        "cloudcover": 9,
-        "seeing": 3,
+        "timepoint": 51,
+        "cloudcover": 2,
+        "seeing": 4,
         "transparency": 2,
-        "lifted_index": 10,
-        "rh2m": 11,
+        "lifted_index": 6,
+        "rh2m": 12,
         "wind10m": {
-          "direction": "S",
+          "direction": "E",
           "speed": 2
         },
         "temp2m": -1,
         "prec_type": "none"
       },
       {
-        "timepoint": 60,
-        "cloudcover": 5,
+        "timepoint": 54,
+        "cloudcover": 2,
         "seeing": 6,
         "transparency": 2,
         "lifted_index": 15,
@@ -293,59 +265,87 @@
         "prec_type": "none"
       },
       {
-        "timepoint": 63,
-        "cloudcover": 1,
+        "timepoint": 57,
+        "cloudcover": 4,
         "seeing": 6,
         "transparency": 2,
         "lifted_index": 15,
-        "rh2m": 12,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -10,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 66,
-        "cloudcover": 3,
-        "seeing": 6,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 12,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -10,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 69,
-        "cloudcover": 9,
-        "seeing": 6,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 12,
-        "wind10m": {
-          "direction": "W",
-          "speed": 2
-        },
-        "temp2m": -10,
-        "prec_type": "none"
-      },
-      {
-        "timepoint": 72,
-        "cloudcover": 9,
-        "seeing": 6,
-        "transparency": 2,
-        "lifted_index": 15,
-        "rh2m": 12,
+        "rh2m": 13,
         "wind10m": {
           "direction": "W",
           "speed": 2
         },
         "temp2m": -9,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 60,
+        "cloudcover": 7,
+        "seeing": 6,
+        "transparency": 2,
+        "lifted_index": 15,
+        "rh2m": 12,
+        "wind10m": {
+          "direction": "W",
+          "speed": 2
+        },
+        "temp2m": -8,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 63,
+        "cloudcover": 9,
+        "seeing": 6,
+        "transparency": 2,
+        "lifted_index": 15,
+        "rh2m": 13,
+        "wind10m": {
+          "direction": "W",
+          "speed": 2
+        },
+        "temp2m": -8,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 66,
+        "cloudcover": 9,
+        "seeing": 5,
+        "transparency": 2,
+        "lifted_index": 15,
+        "rh2m": 13,
+        "wind10m": {
+          "direction": "W",
+          "speed": 2
+        },
+        "temp2m": -8,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 69,
+        "cloudcover": 9,
+        "seeing": 5,
+        "transparency": 3,
+        "lifted_index": 15,
+        "rh2m": 13,
+        "wind10m": {
+          "direction": "SW",
+          "speed": 2
+        },
+        "temp2m": -8,
+        "prec_type": "none"
+      },
+      {
+        "timepoint": 72,
+        "cloudcover": 9,
+        "seeing": 2,
+        "transparency": 3,
+        "lifted_index": 15,
+        "rh2m": 12,
+        "wind10m": {
+          "direction": "S",
+          "speed": 2
+        },
+        "temp2m": -4,
         "prec_type": "none"
       }
     ]
